@@ -37,6 +37,22 @@ También se instalan con la CLI de skills (`npx skills add https://github.com/do
 - **`dotnet` (este catálogo)**: guía general de arquitectura (Clean Architecture, Dapper/EF Core, auth, errores, testing, MAUI). Buena para empezar un proyecto nuevo.
 - **Microsoft (`dotnet/skills`)**: tareas especializadas (MSBuild, NuGet, testing avanzado, Blazor, MAUI, upgrades). Buena para profundizar o para tareas puntuales.
 
+### Mapeo agent-baseline ↔ Microsoft
+
+| agent-baseline dotnet | Skill Microsoft complementaria |
+|---|---|
+| Capa de datos + 
+eferences/efcore.md | dotnet-data/optimizing-ef-core-queries, dotnet-data/create-datadriven-aspnetcore |
+| 
+eferences/dapper.md | dotnet-data (Dapper path) |
+| Swagger/OpenAPI | dotnet-aspnetcore/dotnet-webapi |
+| Tests + 
+eferences/testing.md | dotnet-test/test-anti-patterns, dotnet-test/code-testing, dotnet-test/coverage-analysis, dotnet-test/grade-tests |
+| Build + 
+eferences/msbuild.md | dotnet-msbuild/msbuild-antipatterns, dotnet-msbuild/binlog-failure-analysis, dotnet-diag |
+| Configuracion | dotnet/setup-local-sdk |
+| Upgrade entre versiones | dotnet-upgrade/dotnet-aot-compat, dotnet-upgrade/migrate-* |
+
 No hay conflicto: Microsoft cubre lo que este catálogo no intenta cubrir. El skill `dotnet` de este catálogo es más compacto (≤300 líneas) y orientado a decisiones de arquitectura; las skills de Microsoft son más detalladas y orientadas a tareas.
 
 ## Sobreponerse con el catálogo

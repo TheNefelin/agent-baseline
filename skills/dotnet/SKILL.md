@@ -9,7 +9,7 @@ Guía de referencia para construir APIs REST en **.NET (ASP.NET Core)** siguiend
 
 Este archivo es un **skill**: se lee para replicar el patrón en cualquier proyecto .NET nuevo. No es una receta dogmática; es la lista de decisiones que convierten un CRUD simple en un backend mantenible, seguro y desplegable.
 
-**Referencias** (se leen bajo demanda, ruta relativa a esta skill): `references/maui.md` (clientes MAUI), `references/dapper.md` (acceso a datos con Dapper), `references/efcore.md` (acceso a datos con EF Core), `references/errores.md` (GlobalExceptionHandler y 400 uniforme), `references/auth.md` (PBKDF2, JWT, ApiKey), `references/rate-limiting-cors.md` (rate limiting y CORS), `references/swagger.md` (Swashbuckle vs OpenApi, filter y gotchas), `references/configuracion.md` (appsettings por entorno y fail-fast), `references/microsoft-skills.md` (skills especializadas de Microsoft: MSBuild, NuGet, testing, Blazor, MAUI, upgrades).
+**Referencias** (se leen bajo demanda, ruta relativa a esta skill): `references/maui.md` (clientes MAUI), `references/dapper.md` (acceso a datos con Dapper), `references/efcore.md` (acceso a datos con EF Core), `references/errores.md` (GlobalExceptionHandler y 400 uniforme), `references/auth.md` (PBKDF2, JWT, ApiKey), `references/rate-limiting-cors.md` (rate limiting y CORS), `references/swagger.md` (Swashbuckle vs OpenApi, filter y gotchas), `references/configuracion.md` (appsettings por entorno y fail-fast), `references/microsoft-skills.md` (skills especializadas de Microsoft: MSBuild, NuGet, testing, Blazor, MAUI, upgrades), references/testing.md (patrones senior y anti-patrones de testing), references/msbuild.md (MSBuild diagnóstico y anti-patrones).
 
 ## Cuándo NO usar
 
