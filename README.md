@@ -72,7 +72,7 @@ Analiza la estructura. Si hay 1 repositorio .git o es un solo proyecto, clona ht
 **Instalar (workspace):**
 
 ```
-Cuenta las carpetas hijas directas con .git. Si hay >=2, clona https://github.com/TheNefelin/agent-baseline en una carpeta temporal, instala en modo workspace con tools/install.ps1 -Mode workspace -Workspace . usando las plantillas templates/AGENTS-workspace.md y templates/DEVELOPMENT-workspace.md. Cada subproyecto debe seguir siendo autosuficiente. Usa -WhatIf primero. Elimina la carpeta del catálogo al terminar. No hagas commit ni push.
+Cuenta las carpetas hijas directas con .git. Si hay >=2, clona https://github.com/TheNefelin/agent-baseline en una carpeta temporal, instala en modo workspace con tools/install.ps1 -Mode workspace -Workspace . usando las plantillas templates/AGENTS-workspace.md y templates/DEVELOPMENT-workspace.md. Cada subproyecto debe seguir siendo autosuficiente. El modo workspace no copia skills; después instala por subproyecto con tools/install.ps1 -Mode project -Project <subproyecto> -Target none. Usa -WhatIf primero en cada paso. Verifica con -Doctor tras instalar. Elimina la carpeta del catálogo al terminar. No hagas commit ni push.
 ```
 
 **Actualizar:**

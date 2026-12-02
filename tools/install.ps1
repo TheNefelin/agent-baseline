@@ -784,7 +784,7 @@ function Install-Workspace {
     Write-Host ""
     Write-Host ("Workspace: {0}" -f $Path)
     if ($WhatIf) {
-        Write-Host "Plan (no se escribe nada): AGENTS.md de ruteo + DEVELOPMENT.md de composicion." -ForegroundColor Yellow
+        Write-Host "Plan (no se escribe nada): AGENTS.md de ruteo + DEVELOPMENT.md de composicion. El modo workspace no copia skills." -ForegroundColor Yellow
         return
     }
 
@@ -803,6 +803,7 @@ function Install-Workspace {
     } else {
         Write-Host "Workspace inicializado: AGENTS.md y DEVELOPMENT.md en la raiz." -ForegroundColor Green
     }
+    Write-Host "Nota: el modo workspace no copia skills; corre -Mode project por subproyecto." -ForegroundColor Cyan
 }
 
 function Remove-Project {
