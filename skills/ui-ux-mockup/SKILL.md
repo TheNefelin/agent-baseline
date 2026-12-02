@@ -5,6 +5,9 @@ description: "Dirección de arte y mockups previsualizables antes de implementar
 
 # UI/UX Mockup — Primero el diseño, después la implementación
 
+**Referencias** (se leen bajo demanda): 
+references/design-md.md (DESIGN.md como fuente única de verdad).
+
 > **Frescura:** verificado 2026-10-23 · ámbito: proceso de diseño sin dependencias de versión · fuente: no aplica.
 
 ## Propósito
@@ -33,6 +36,11 @@ Esta skill **decide y previsualiza el diseño**; la implementación en producci�
 5. **Prototipar antes de producción.** Mantén el mockup separado del código de producción hasta que el usuario lo apruebe.
 6. **Explicar los trade-offs en lenguaje llano.** El usuario puede no tener formación formal en diseño; explica lo que importa y haz preguntas concretas.
 7. **No afirmar verificación visual sin hacerla.** Si no puedes previsualizar en el navegador ni inspeccionar una captura, declara esa limitación.
+
+### DESIGN.md como fuente única de verdad
+
+Antes de diseñar, buscar DESIGN.md en raíz, docs/, design/ o ruta declarada. Si existe, **leerlo completo**: todo valor (fuentes, paleta, espaciado, radii, sombras, motion, componentes, iconos) se toma por nombre de token o rol. No ojear, no redondear, no introducir near-duplicates. Si no existe, usar tokens del código o generar uno. Detalle en 
+references/design-md.md.
 
 ## Anti-patrones
 
