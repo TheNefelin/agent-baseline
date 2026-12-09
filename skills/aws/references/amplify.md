@@ -27,7 +27,7 @@
 
 ## Para stack .NET + Angular
 
-- **Angular**: hosting del frontend (build de navegador; prerender estático). **SSR de Angular (`@angular/ssr`) no está verificado** en Amplify: comprobar en la doc antes de asumirlo.
+- **Angular**: hosting del frontend estático/SPA sin problema (Amplify lo autodetecta como framework). **SSR de Angular no tiene adaptador oficial**: Amplify documenta adaptadores SSR solo para Next.js, Nuxt, Astro y SvelteKit, y admite "cualquier framework SSR con adaptador propio". `@angular/ssr` es un servidor Express/Node: desplegarlo exige adaptador personalizado (avanzado), **no está garantizado**. Verificar en `docs.aws.amazon.com/amplify/latest/userguide/ssr-supported-features.html`.
 - **.NET WebApi: NO corre en Amplify.** Mantenerlo en la VM Oracle (Docker) u otro compute AWS.
 - **PostgreSQL de Amplify** está pensado para el backend de Amplify. Conectar un .NET remoto a esa BD **no está verificado ni recomendado** sin revisar red, credenciales y egress. Alternativa: PostgreSQL propio en la VM Oracle.
 - Diferencia con Oracle Always Free: Oracle da VM IaaS (2 OCPU/12 GB ARM, 200 GB block) para Docker; Amplify da PaaS gestionado **sin contenedores**.
