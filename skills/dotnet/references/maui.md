@@ -562,12 +562,24 @@ static string ToNotificationKey(ReminderKind kind, int id) => $"{kind}:{id}";   
 
 ### 11.18 Publicación y métrica DEX de Google Play (ofuscación/R8)
 
-Google Play anunció (ago-2026) un requisito de calidad técnica: las apps deben lograr **≥25% de optimización, ofuscación y shrinking del código DEX** ("DEX code optimisation"). Puntos validados para .NET MAUI:
+Google Play exige una métrica de calidad técnica: las apps con **>10 MB de DEX sin comprimir** (juegos >50 MB) deben lograr **≥25% de `optimization`, `shrinking` y `obfuscation` del código DEX** ("DEX code optimisation"). Puntos validados para .NET MAUI:
 
-- **Plazo**: es un requisito *upcoming*; la aplicación del umbral comienza en **febrero 2027**. Hasta entonces es una advertencia informativa en Play Console que **no bloquea** subidas ni revisión de producción (la pista de internal testing la muestra igual; no indica un defecto de la app).
-- **Cuándo aplica**: solo a apps con **≥10 MB de DEX sin comprimir**. Verificarlo en el bundle: `unzip -l app.aab | grep -E '\.dex$'` y sumar el tamaño *uncompressed* de `classes*.dex`. En esta app ~21 MB → la métrica aplica.
-- **No corregible desde el proyecto**: .NET for Android fija R8 con `-dontobfuscate` incondicional, así que la ofuscación queda en 0% por diseño. No hay propiedad de MSBuild ni configuración de ProGuard que la suba, y no aporta "emparcharla" de otra forma. Es un límite del toolchain (issue `dotnet/android#12535`); .NET 11/CoreCLR tampoco lo resuelve por sí solo.
-- **Acción correcta**: ignorar la advertencia hasta la fecha de enforcement, documentarla como limitación conocida (§11.18) y vigilar el issue de Microsoft. Si en el futuro se habilita la ofuscación, medir DEX antes/después y decidir ahí.
+- **Plazo**: aplica desde el **15 de febrero de 2027**. Hasta entonces Play Console muestra una advertencia informativa que **no bloquea** subidas ni revisión (incluida la pista de internal testing); no indica un defecto funcional.
+- **Cuándo aplica**: apps con **≥10 MB de DEX sin comprimir**. Verificar por bundle en **App bundle explorer**: DEX sin comprimir + % de `optimization`, `shrinking` y `obfuscation`. Por línea de comandos: `unzip -l app.aab` y sumar el tamaño sin comprimir de `classes*.dex`. Play Console verifica DEX, no assemblies .NET.
+- **Sí se puede corregir desde el proyecto** en .NET for Android: hay propiedades MSBuild (Microsoft Learn y releases de `dotnet/android`):
+  ```xml
+  <PropertyGroup Condition=" '$(Configuration)' == 'Release' ">
+    <AndroidLinkTool>r8</AndroidLinkTool>
+    <AndroidR8ObfuscationMode>private-members</AndroidR8ObfuscationMode>
+  </PropertyGroup>
+  ```
+- **`AndroidLinkTool`**: valores `r8` o `proguard`. Con `r8`, .NET for Android usa `proguard-android-optimize.txt` + R8.
+- **`AndroidR8ObfuscationMode`**: en **.NET 10 el default es `disabled`**. `private-members` conserva nombres de clases/interfaces y miembros públicos/protegidos, y permite ofuscar **miembros privados + package-private**; con R8 la optimización queda habilitada. **No** desactiva **shrinking** y **no** equivale a `full`. En **.NET 11** el default es `private-members` cuando R8 está habilitado.
+- **Soporte**: .NET 10 + .NET for Android **36.1.118+**, o **.NET 11**.
+- **Verificación real** (no prometer 25%): `dotnet build -c Release`; inspeccionar `mapping.txt`; rebuild; subir un AAB nuevo; comprobar en **App bundle explorer** que `optimization`, `shrinking` y `obfuscation` alcanzan cada uno ≥25%. `AndroidCreateProguardMappingFile` + `AndroidProguardMappingFile` generan el `mapping.txt`, incluido automáticamente en el `.aab`.
+- **Alcance**: aplica a **Java bytecode (DEX)**, **no** a assemblies managed .NET. Conflictos a verificar: `ProguardConfiguration`, `ProguardConfigFiles`, `AndroidCreateProguardMappingFile`, `AndroidProguardMappingFile`, `AndroidLinkTool`, `AndroidR8ObfuscationMode` y ProGuard personalizado.
+- **Riesgo reportado**: con `private-members`, las keep rules generadas pueden omitir campos Java bound y provocar `NoSuchFieldError` en runtime (`dotnet/android#13266`). Probar en dispositivo real, no solo que compile.
+- **Acción correcta hoy**: aplicar las propiedades si no hay conflictos; re-test en Release; re-subir el AAB; revisar Play Console.
 - **No confundir** con otras métricas de app quality sí accionables y exigibles hoy: targetSdk 36, soporte 64-bit y alineación a 16 KB pages.
 
 ### 11.19 Publicación: minSdkVersion ≥ 24 (protección automática de Play)
@@ -597,5 +609,5 @@ Google Play anunció (ago-2026) un requisito de calidad técnica: las apps deben
 - [ ] Empaquetado Android con `RuntimeIdentifiers` (`AndroidSupportedAbis` obsoleta en .NET 10); validar ABI en dispositivo real con `ro.product.cpu.abi` (cuidado con 32-bit).
 - [ ] Barras del sistema en Android resueltas con opt-out de edge-to-edge (`windowOptOutEdgeToEdgeEnforcement` en `Maui.MainTheme`) + color de barras `#243042` definido en el tema (`statusBarColor`/`navigationBarColor`), sin llamadas runtime (evita el aviso de Play de APIs obsoletas); botones de diálogos de fecha/hora vía handler, sin tocar `colorAccent` (§11.16).
 - [ ] Recordatorios programados con IDs scopeados por tipo de entidad en requestCode/id de notificación (`(kind << 24) | id`), cancelación al borrar y permiso `POST_NOTIFICATIONS` antes de agendar (§11.17).
-- [ ] Publicación: advertencia de ofuscación/DEX de Play **no corregible** en .NET MAUI (límite del toolchain); ignorar hasta feb-2027 y verificar el resto de métricas accionables (targetSdk, 64-bit, 16 KB pages) (§11.18).
+- [ ] Publicación: aplicar `AndroidLinkTool=r8` + `AndroidR8ObfuscationMode=private-members` (mín. .NET 10 + Android 36.1.118) y verificar DEX ≥25% en App bundle explorer; probar en dispositivo (§11.18).
 - [ ] Publicación: Play Protect exige `minSdkVersion ≥ 24`; se controla con `SupportedOSPlatformVersion` (solo android), no con targetSdk (§11.19).
