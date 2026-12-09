@@ -25,6 +25,12 @@
 
 > En cuentas **nuevas (≥ 2025-07-15)** ya **no** existen tiers de "12 meses": la cobertura sale de los **créditos** y del **plan Free (6 meses)**. Los "12 meses" aplican solo a cuentas **legacy (< 2025-07-15)**. Al agotar créditos o vencer el plan/plazo, **empieza la facturación** aunque el recurso siga creado. Las instancias EC2/EBS/RDS elegibles (sección siguiente) también son ofertas temporales.
 
+## Amplify Basic (plan permanente $0, relanzado 2026-11-30)
+
+- **Amplify Basic**: USD 0 **sin límite de tiempo**, hasta 25 apps, 2 backends y 10 branches; incluye hosting, **PostgreSQL gestionado**, autenticación y Data API; al agotar un límite el recurso **se pausa** hasta el mes siguiente (nunca factura).
+- Registro con cuenta social (GitHub/Google/Apple/Amazon) **sin tarjeta**; una cuenta AWS general sí puede pedir método de pago para verificar identidad.
+- **No es plataforma de contenedores**: no corre Docker ni `docker-compose`. Detalle en `amplify.md`.
+
 ## Plan Free (créditos) y legacy de 12 meses
 
 - **Plan Free (cuentas ≥ 2025-07-15)**: USD 100 al alta + hasta USD 100 completando tareas de onboarding (lanzar/terminar EC2, configurar RDS, desplegar una Lambda, probar Bedrock, crear un budget). Vence a los **6 meses** o al agotarse.
