@@ -8,6 +8,12 @@ Criterio de versión:
 - **Minor**: skill nueva o ampliada.
 - **Patch**: correcciones de texto, frescura, typos.
 
+## [0.6.6] - 2026-12-10
+
+### Corregido
+- `README.md` y `DEVELOPMENT.md`: conteos al día (19 skills, 55 casos, 30 tests).
+- `DEVELOPMENT.md` podado de 12.870 a 5.935 caracteres (límite duro 6.000) sin perder decisiones: el histórico completo queda en `archive/DEVELOPMENT-2026-12-10-full.md`.
+
 ## [0.6.5] - 2026-12-10
 
 ### Corregido

@@ -127,4 +127,4 @@ MIT — ver [LICENSE](LICENSE).
 
 ## Estado
 
-18 skills, 51 casos de eval, verificación en verde. Los pendientes y las decisiones están en `DEVELOPMENT.md`.
+19 skills, 55 casos de eval, verificación en verde. Los pendientes y las decisiones están en `DEVELOPMENT.md`.
