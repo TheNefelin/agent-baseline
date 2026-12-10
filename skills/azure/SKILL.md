@@ -40,7 +40,7 @@ description: "Azure (VMs, App Service, Blob), free account y always-free: arquit
 - **Presupuesto obligatorio el día 1**: `Cost Management → Budgets` con alertas al 50 % y 100 % (Cost Management es always-free).
 - **Identidad por Entra ID (ex AAD)**: least privilege, sin cuentas locales ni claves estáticas; **OIDC federado desde CI** en lugar de service principal con secreto.
 - **PaaS antes que VM**: si el objetivo es free, `App Service` (hasta 10 apps, siempre gratis) o funciones son más baratos que una VM que corre 24/7.
-- **VM burstable (B1s / B2pts / B2ats)**: 750 h/mes cada una; una sola VM en free tier, no varias.
+- **VM burstable (B1s / B2pts / B2ats)**: 750 h/mes en total (compartidas entre tallas); una sola VM en free tier, no varias.
 - **IaC por defecto** (Bicep/ARM o Terraform) para reproducibilidad.
 - **Región fija y barata** en dev; no multi-región sin motivo.
 
@@ -51,7 +51,7 @@ description: "Azure (VMs, App Service, Blob), free account y always-free: arquit
 | Crear recursos sin comprobar que son free | Facturación inmediata | Verificar en la tabla oficial y la etiqueta del recurso |
 | Quedarse en free account tras 30 días | Servicios **deshabilitados** | Pasar a pay-as-you-go antes de que venza el crédito |
 | Pasar a PAYG sin budget ni límite | Sorpresa de factura | Budget + alertas + revisar Spending |
-| Más de una VM B1s gratis | 750 h = ~1 mes completo por VM | Una VM; escalar con PaaS o containers |
+| Más de una VM B1s gratis | 750 h = ~1 mes completo en total | Una VM; escalar con PaaS o containers |
 | **Load Balancer Standard** | Cobra por hora (aunque con 750 h gratis, luego cobra) | Para dev, Application Gateway/Basic o sin LB |
 | IP pública estática permanente | Cobro continuo | Efímera o adjunta a algo en uso |
 | Exponer 22/3389 al mundo | Fuerza bruta | NSG restringido o Bastion/SSH con llave |

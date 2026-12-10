@@ -11,7 +11,7 @@
 | Estructura | Uso típico |
 |------------|-----------|
 | `String` | Caché de valores, contadores (`INCR`) |
-| `Hash` | Objeto con campos (asesor: guardar JSON en un string) |
+| `Hash` | Objeto con campos (mejor: guardar JSON en un string) |
 | `List` | Colas simples (push/pop) |
 | `Set` | Membresías únicas |
 | `Sorted Set (ZSET)` | Rankings, rate limiting por ventana, colas con prioridad |

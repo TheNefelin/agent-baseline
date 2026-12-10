@@ -9,7 +9,7 @@ Guía de referencia para construir APIs REST en **.NET (ASP.NET Core)** siguiend
 
 Este archivo es un **skill**: se lee para replicar el patrón en cualquier proyecto .NET nuevo. No es una receta dogmática; es la lista de decisiones que convierten un CRUD simple en un backend mantenible, seguro y desplegable.
 
-**Referencias** (se leen bajo demanda, ruta relativa a esta skill): `references/maui.md` (clientes MAUI), `references/dapper.md` (acceso a datos con Dapper), `references/efcore.md` (acceso a datos con EF Core), `references/errores.md` (GlobalExceptionHandler y 400 uniforme), `references/auth.md` (PBKDF2, JWT, ApiKey), `references/rate-limiting-cors.md` (rate limiting y CORS), `references/swagger.md` (Swashbuckle vs OpenApi, filter y gotchas), `references/configuracion.md` (appsettings por entorno y fail-fast), `references/microsoft-skills.md` (skills especializadas de Microsoft: MSBuild, NuGet, testing, Blazor, MAUI, upgrades), references/testing.md (patrones senior y anti-patrones de testing), references/msbuild.md (MSBuild diagnóstico y anti-patrones).
+**Referencias** (se leen bajo demanda, ruta relativa a esta skill): `references/maui.md` (clientes MAUI), `references/dapper.md` (acceso a datos con Dapper), `references/efcore.md` (acceso a datos con EF Core), `references/errores.md` (GlobalExceptionHandler y 400 uniforme), `references/auth.md` (PBKDF2, JWT, ApiKey), `references/rate-limiting-cors.md` (rate limiting y CORS), `references/swagger.md` (Swashbuckle vs OpenApi, filter y gotchas), `references/configuracion.md` (appsettings por entorno y fail-fast), `references/microsoft-skills.md` (skills especializadas de Microsoft: MSBuild, NuGet, testing, Blazor, MAUI, upgrades), `references/testing.md` (patrones senior y anti-patrones de testing), `references/msbuild.md` (MSBuild diagnóstico y anti-patrones).
 
 ## Cuándo NO usar
 
@@ -36,7 +36,7 @@ Porque resuelve los problemas que matan a las APIs .NET cuando crecen, con decis
 | **Fail-fast de configuración** | Config inválida (connection string faltante, CORS vacío, JWT sin sección) → excepción al arrancar, no fallas en runtime difíciles de diagnosticar |
 | **Connection string por entorno** (`Development` → local, resto → producción) | El mismo código corre en local y en producción sin tocar el repositorio; la config correcta la decide el entorno |
 | **JWT identifica + `ApiKey` global** | Separa "quién puede llamar a la API" (ApiKey del origen, validada contra BD) de "quién es el usuario" (JWT) |
-| **Rate limiting por cliente (`X-Forwarded-For` → IP)** | Protección de fuerza bruta que no bloquea a todos los usuarios por igual |
+| **Rate limiting por cliente (`RemoteIpAddress` → IP)** | Protección de fuerza bruta que no bloquea a todos los usuarios por igual |
 | **Contraseñas con PBKDF2 (KDF)** | Hash seguro con salt e iteraciones configurables; nunca almacenar texto plano ni MD5/SHA simples |
 | **Dapper o EF Core, sobre SQL Server o PostgreSQL** | Acceso a datos explícito y sin dependencia del ORM en el dominio; la capa Application no conoce el ORM ni el motor |
 | **Tests de integración con BD real** | Validan el flujo completo (DTO → SP → respuesta) contra la base real, no contra mocks que mienten |
@@ -214,7 +214,7 @@ Tres piezas separadas: **contraseñas**, **JWT** (identifica al usuario) y **Api
 
 El código está en **`references/rate-limiting-cors.md`**.
 
-- **Rate limiting**: `AddRateLimiter` con **fixed window** y `PartitionKey` por cliente (`X-Forwarded-For` → IP). `RejectionStatusCode = 429`. **Anti-patrón**: límite global sin partición → un abusador bloquea a todos, o no aplica tras un proxy porque todos llegan con la IP del balanceador.
+- **Rate limiting**: `AddRateLimiter` con **fixed window** y `PartitionKey` por cliente (`RemoteIpAddress` → IP). `RejectionStatusCode = 429`; configura `ForwardedHeaders` con proxies conocidos antes de confiar en la IP. **Anti-patrón**: límite global sin partición → un abusador bloquea a todos, o no aplica tras un proxy porque todos llegan con la IP del balanceador.
 - **CORS**: allow-list explícita (`WithOrigins` desde config). **Nunca** `SetIsOriginAllowed(_ => true)` ni `AllowAnyOrigin()` en producción, salvo API pública documentada.
 
 ---
@@ -262,7 +262,7 @@ El detalle de MAUI (MVVM, DI, Shell y navegación, Core vs MAUI, timers, audio, 
 - [ ] Contraseñas con PBKDF2 + salt + iteraciones configurables.
 - [ ] JWT con `ClockSkew=0`, issuer/audience validados, key desde config.
 - [ ] ApiKey en header (nunca en query string) validada contra BD.
-- [ ] Rate limiting particionado por IP con `X-Forwarded-For`.
+- [ ] Rate limiting particionado por IP con `RemoteIpAddress`.
 - [ ] CORS con allow-list explícita; sin `AllowAnyOrigin` en producción.
 - [ ] Fail-fast de configuración al arrancar.
 - [ ] No secretos hardcodeados ni en el repo.

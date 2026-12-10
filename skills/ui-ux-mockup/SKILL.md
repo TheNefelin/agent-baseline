@@ -122,7 +122,7 @@ Crea un prototipo independiente que el usuario pueda abrir y evaluar en el naveg
 ### Ubicación y aislamiento
 
 - Prefiere un directorio con nombre claro, como `design-preview/`, u otra ubicación acordada con el usuario.
-- Inspecciona el repositorio primero; no sobrescribas ni reorganicen archivos existentes del proyecto.
+- Inspecciona el repositorio primero; no sobrescribas ni reorganices archivos existentes del proyecto.
 - Mantén el mockup aislado del código de producción y evita cambiar el comportamiento de la aplicación.
 - Si ya existe un prototipo propio del proyecto, reutilízalo solo cuando corresponda.
 

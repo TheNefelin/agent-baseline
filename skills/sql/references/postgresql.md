@@ -36,7 +36,7 @@ CREATE TABLE app_products (
 
 ```sql
 -- Upsert idempotente (requiere una restricción UNIQUE sobre (slug))
-INSERT INTO app_products (slug, name) VALUES (@slug, @name)
+INSERT INTO app_products (slug, name) VALUES ($1, $2)
 ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name
 RETURNING id, created_at;
 ```

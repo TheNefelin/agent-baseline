@@ -191,7 +191,7 @@ roleRef: { kind: Role, name: app-role, apiGroup: rbac.authorization.k8s.io }
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources: [deployment.yaml, service.yaml, configmap.yaml]
-commonLabels: { app: my-app }
+labels: [{ pairs: { app: my-app }, includeSelectors: true }]
 ---
 # production/kustomization.yaml
 apiVersion: kustomize.config.k8s.io/v1beta1

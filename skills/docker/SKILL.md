@@ -21,7 +21,7 @@ Docker **construye y corre** contenedores; Kubernetes los **orquesta** y Actions
 ## Decisiones y convenciones
 
 - **Multi-stage siempre**: una etapa de build y una etapa final mínima (runtime). Reduce tamaño de imagen y superficie de ataque.
-- **Imagen base con tag fijo**: `alpine`/`slim`/`distroless` y versión explícita (p. ej. `python:3.12-slim`, `node:20-alpine`, `mcr.microsoft.com/dotnet/aspnet:10.0`). Nunca `latest` ni tags móviles.
+- **Imagen base con tag fijo**: `alpine`/`slim`/`distroless` y versión explícita (p. ej. `python:3.12-slim`, `node:24-alpine`, `mcr.microsoft.com/dotnet/aspnet:10.0`). Nunca `latest` ni tags móviles.
 - **Usuario no-root**: crear usuario del sistema y `USER` antes de `CMD`.
 - **Cache de capas**: copiar primero el manifiesto de dependencias (`package*.json`, `pyproject.toml` + lock, `*.csproj`) e instalar; recién después `COPY . .`.
 - **`.dockerignore` obligatorio**: `node_modules`, `.git`, `bin/`, `obj/`, `__pycache__`, `.env`, tests, coverage.
@@ -48,18 +48,18 @@ Docker **construye y corre** contenedores; Kubernetes los **orquesta** y Actions
 ### Multi-stage (Node)
 
 ```dockerfile
-FROM node:20-alpine AS deps
+FROM node:24-alpine AS deps
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 
-FROM node:20-alpine AS builder
+FROM node:24-alpine AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build
 
-FROM node:20-alpine AS runner
+FROM node:24-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nodejs

@@ -100,7 +100,7 @@ engine = create_async_engine(settings.DATABASE_URL, echo=settings.DEBUG, pool_pr
 # expire_on_commit=False: tras un commit los atributos del ORM se expirarían y leerlos
 # volvería a disparar SQL (o MissingGreenlet en async). Si necesitas un valor tras el
 # commit, cópialo a una variable ANTES del commit.
-AsyncSessionLocal = async_sessionmaker(autocommit=False, autoflush=False, bind=engine, class_=AsyncSession, expire_on_commit=False)
+AsyncSessionLocal = async_sessionmaker(autoflush=False, bind=engine, class_=AsyncSession, expire_on_commit=False)
 Base = declarative_base()
 
 

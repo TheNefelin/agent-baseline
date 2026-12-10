@@ -9,7 +9,7 @@ Guía de referencia para construir aplicaciones web con **Astro 7 (SSR) + Tailwi
 
 Este archivo es un **skill**: se lee para replicar el patrón en cualquier proyecto Astro nuevo. No es una receta dogmática, es la lista de decisiones que convierten un sitio con SSR en una app mantenible.
 
-**Servicios externos (todos opcionales según el proyeto, y por eso se configuran como tal):**
+**Servicios externos (todos opcionales según el proyecto, y por eso se configuran como tal):**
 - **Auth**: Google OAuth (login popup con `google.accounts.oauth2`) + JWT + refresh token en cookie HttpOnly del BFF — reemplazable por cualquier proveedor OAuth.
 - **API**: cualquier backend REST autenticado con `X-API-Key` (origen) + Bearer JWT (usuario) — accedido únicamente vía proxy SSR.
 - **Hosting**: Vercel (adapter `@astrojs/vercel`, `output: 'server'`) — el patrón SSR aplica a cualquier host Node.

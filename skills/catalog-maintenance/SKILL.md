@@ -18,7 +18,7 @@ description: "Crecer el catálogo: crear o editar una skill, description, refere
 
 | Situación | Dónde |
 |---|---|
-| Instalar el catálogo en un proyecto | pendiente, futura skill `baseline-install` |
+| Instalar el catálogo en un proyecto | pendiente, futura skill de instalación |
 | Escribir código de una aplicación | la skill del stack (`angular`, `fastapi`, `sql`, ...) |
 | Diseñar una UI | `ui-ux-mockup` |
 

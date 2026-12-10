@@ -1,7 +1,7 @@
 ## 9. Uploads de imágenes (multipart + servicio de almacenamiento)
 
 - Endpoint `POST /{resource}/upload-image` con `UploadFile` + form fields (`id` o `{parent}_id` según cree o actualice el registro).
-- El service borra la imagen anterior (si existe) **antes** de subir la nueva.
+- El service sube la nueva imagen **primero** y borra la anterior (si existe) después. Nunca al revés: un fallo al subir no debe dejar el registro sin imagen.
 - `DELETE /{resource}/{id}/image` borra del storage y limpia el campo URL.
 - `extract_public_id(url)` saca el public_id desde la URL, saltando el bloque de transformación.
 

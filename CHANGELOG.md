@@ -8,6 +8,16 @@ Criterio de versión:
 - **Minor**: skill nueva o ampliada.
 - **Patch**: correcciones de texto, frescura, typos.
 
+## [0.7.1] - 2026-12-10
+
+### Corregido
+- `dotnet/SKILL.md`: rate limiting con `RemoteIpAddress` + `ForwardedHeaders`; referencias con backticks.
+- `fastapi`: test de duplicado 409 (no 400); uploads sube la nueva imagen antes de borrar la anterior; `autocommit` eliminado (SQLAlchemy 2.x).
+- `docker/SKILL.md`: Node 20 (EOL) → Node 24 en ejemplos e imagen base.
+- `kubernetes/SKILL.md`: `commonLabels` deprecado → `labels` con `includeSelectors`.
+- `azure/SKILL.md`: las 750 h/mes son en total, no por VM.
+- `ui-ux-mockup`, `nosql`, `astro`, `sql`, `catalog-maintenance`: typos, placeholder de PostgreSQL y referencias a APIs/skills inexistentes.
+
 ## [0.7.0] - 2026-12-10
 
 ### Corregido

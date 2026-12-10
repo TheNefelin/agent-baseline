@@ -111,7 +111,7 @@ if _dev and _resolve_host(_test.host or "") & _resolve_host(_dev.host or "") \
     )
 
 engine = create_async_engine(settings.TEST_DATABASE_URL, poolclass=NullPool)
-TestingSessionLocal = async_sessionmaker(autocommit=False, autoflush=False, bind=engine, class_=AsyncSession)
+TestingSessionLocal = async_sessionmaker(autoflush=False, bind=engine, class_=AsyncSession)
 
 
 # Solo las tablas de ESTE proyecto (derivadas de postgre_schema.sql).
@@ -184,7 +184,7 @@ async def test_create_product(client, db):
 async def test_create_product_duplicate_name(client, db):
     await client.post("/api/products/", json={"category_id": 1, "name": "Widget", "slug": "widget", "price": 1000})
     response = await client.post("/api/products/", json={"category_id": 1, "name": "Widget", "slug": "other", "price": 500})
-    assert response.status_code == 400
+    assert response.status_code == 409
     assert "already exists" in response.json()["detail"]
 ```
 

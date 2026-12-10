@@ -55,12 +55,12 @@ Edición no lineal de podcast y extracción de shorts/clips. Decisiones opinadas
 
 ## Limitaciones de la versión Free
 
-- Sin render en 4K/8K (máx. 3840×2160 a 60 fps, 8-bit en la free).
+- Sin render en 8K (máx. 3840×2160 a 60 fps, 8-bit en la free).
 - Sin efectos de IA (Magic Mask, Voice Isolation, Neural Engine) — exclusivos de Studio.
 - Sin text-based editing ni film grain — exclusivos de Studio.
 - Sin soporte para 10-bit/120 fps ni resoluciones más allá de 4K.
 - Sin exportación a YouTube/Vimeo directa desde Resolve.
-- La free incluye multi-user collaboration y HDR grading.
+- La free no incluye multi-user collaboration (es de Studio); HDR con limitaciones en free.
 
 ## Cuándo consultar referencias
 
