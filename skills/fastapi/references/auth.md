@@ -60,7 +60,7 @@ ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 2
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
-def create_access_token(user_id: UUID, role: str) -> str:
+def create_access_token(user_id: UUID, role: str = '') -> str:
   now = datetime.now(tz=timezone.utc)
   payload = {
     "sub": str(user_id),

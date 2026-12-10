@@ -48,7 +48,7 @@ Porque resuelve los problemas que matan a las APIs .NET cuando crecen, con decis
 
 | Capa | Tecnología | Nota |
 |------|-----------|------|
-| API | ASP.NET Core (net8/net9/net10 según contexto) | Web API con Controllers, no minimal API para CRUD corporativo |
+| API | ASP.NET Core (net10/net11 según contexto) | Web API con Controllers, no minimal API para CRUD corporativo |
 | ORM | **Dapper** o **Entity Framework Core** | Elegir por caso (§4); ver `references/dapper.md` / `references/efcore.md` |
 | BD | **SQL Server** o **PostgreSQL** | Esquema y motores según la skill `sql` |
 | Auth | JWT (Microsoft.AspNetCore.Authentication.JwtBearer) + ApiKey propio | Filter/attr |
@@ -58,7 +58,7 @@ Porque resuelve los problemas que matan a las APIs .NET cuando crecen, con decis
 | Serialización | System.Text.Json | CamelCase, sin ciclos |
 | Documentación | Swagger/Swashbuckle | Versionado compatible (ver §10) |
 
-> **Frescura (verificado 2026-10-13):** .NET 10 es **LTS** desde el **2025-11-11** (soporte hasta 2028-11-10) e incluye **C# 14** y **EF Core 10**; .NET 8 y .NET 9 llegan a **fin de soporte el 2026-11-10**. Fuente: .NET Blog, *Announcing .NET 10* (2025-11-11); Microsoft Learn, *What's New in EF Core 10*.
+> **Frescura (verificado 2026-10-13):** .NET 10 es **LTS** desde el **2025-11-11** (soporte hasta 2028-11-10) e incluye **C# 14** y **EF Core 10**; .NET 8 y .NET 9 están fuera de soporte (consulta https://dotnet.microsoft.com/platform/support/policy/dotnet-core antes de fijar el target). Fuente: .NET Blog, *Announcing .NET 10* (2025-11-11); Microsoft Learn, *What's New in EF Core 10*.
 
 ---
 

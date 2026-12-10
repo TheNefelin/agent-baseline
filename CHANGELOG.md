@@ -8,6 +8,14 @@ Criterio de versión:
 - **Minor**: skill nueva o ampliada.
 - **Patch**: correcciones de texto, frescura, typos.
 
+## [0.7.0] - 2026-12-10
+
+### Corregido
+- `fastapi/references/ejemplo-crud.md`: el repository usa `flush()` en vez de `commit()`; una transacción por request.
+- `fastapi/references/auth.md`: `create_access_token` recibe `role` opcional, coherente con la llamada documentada.
+- `aws/SKILL.md`: API Gateway sale del stack Always Free (es oferta temporal); se recomienda Lambda Function URL.
+- `dotnet/SKILL.md`: `net10/net11` y soporte de .NET 8/9 corregido con enlace a la política oficial.
+
 ## [0.6.6] - 2026-12-10
 
 ### Corregido

@@ -49,7 +49,7 @@ description: "AWS (EC2, S3, Lambda, IAM, VPC) y su Free Tier 2026: arquitectura,
 - **IAM por roles, nunca usuarios con claves largas**: least privilege, MFA en root, sin `*:*`, y **OIDC desde CI/CD** en lugar de access keys.
 - **Cost Allocation Tags**: etiquetar todo desde el origen (`project`, `env`, `owner`) — sin tags no hay desglose de costes.
 - **Región fija y barata** en dev; no desplegar en varias regiones sin motivo.
-- **Free tier → Always Free primero**: si el objetivo es costo 0 indefinido, armar con **Lambda + DynamoDB + API Gateway + Cognito** (todo Always Free) en vez de EC2 (que es de corta duración o del plan).
+- **Free tier → Always Free primero**: si el objetivo es costo 0 indefinido, armar con **Lambda + DynamoDB + Cognito** (Always Free; usa Lambda Function URL en vez de API Gateway) en vez de EC2 (que es de corta duración o del plan).
 - **IaC por defecto** (Terraform o CloudFormation): reproducibilidad y auditoría de qué existe y qué factura.
 - **Serverless o instancias pequeñas** para empezar; escalar solo con métricas que lo justifiquen.
 

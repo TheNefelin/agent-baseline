@@ -150,7 +150,7 @@ async def get_by_id(db: AsyncSession, id: int) -> models.Product | None:
 async def create(db: AsyncSession, data: dict) -> models.Product:
   item = models.Product(**data)
   db.add(item)
-  await db.commit()
+  await db.flush()
   await db.refresh(item)
   return item
 
@@ -158,12 +158,12 @@ async def create(db: AsyncSession, data: dict) -> models.Product:
 async def update(db: AsyncSession, item: models.Product, data: dict) -> models.Product:
   for key, value in data.items():
     setattr(item, key, value)
-  await db.commit()
+  await db.flush()
   await db.refresh(item)
   return item
 
 
 async def delete(db: AsyncSession, item: models.Product) -> None:
   await db.delete(item)
-  await db.commit()
+  await db.flush()
 ```
