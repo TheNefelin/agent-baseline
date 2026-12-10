@@ -2,9 +2,9 @@
 
 ## Qué es
 
-Reglas de operación (`AGENTS.md`) y catálogo de skills: cuerpo corto siempre cargado + referencias bajo demanda.
+Reglas de operación (`AGENTS.md`) y catálogo de skills: cuerpo corto + referencias bajo demanda.
 
-**19 skills** y **55 casos** de eval de enrutamiento.
+**19 skills** y **55 casos** de eval.
 
 ## Mapa del proyecto
 
@@ -30,15 +30,14 @@ Reglas de operación (`AGENTS.md`) y catálogo de skills: cuerpo corto siempre c
 
 ## Decisiones
 
-El historial completo está en `CHANGELOG.md` y en `archive/DEVELOPMENT-2026-12-10-full.md`; aquí solo lo vigente.
+Historial en `CHANGELOG.md` y `archive/DEVELOPMENT-2026-12-10-full.md`; aquí solo lo vigente.
 
 | Fecha | Estado | Decisión |
 |---|---|---|
-| 2026-10-23 | Aceptado | Instalación por proyecto, nunca en la raíz del workspace; dos niveles (proyecto y workspace) con ruteo documentado, no orquestador en runtime. |
+| 2026-10-23 | Aceptado | Instalación por proyecto, nunca en la raíz del workspace; dos niveles con ruteo documentado, sin orquestador en runtime. |
 | 2026-10-23 | Aceptado | Instalación local por defecto; el global versionado queda como opción posterior. |
 | 2026-10-23 | Aceptado | `-Uninstall` borra solo lo agregado y conserva `DEVELOPMENT.md` y `README.md`. |
 | 2026-10-23 | Aceptado | Copias espejo en la carpeta padre verificadas por hash (`sync.ps1`). |
-| 2026-10-23 | Aceptado | `-Target` por defecto `none`. |
 | 2026-10-23 | Aceptado | El manifiesto hashea todo `.baseline/`; `-Skills` y `-Target` se validan antes de escribir. |
 | 2026-10-23 | Aceptado | `-Update` deja `skills/` como espejo y retira el target anterior. |
 | 2026-10-31 | Aceptado | Memoria: 4.500 blando / 6.000 duro; auditoría en la skill `memoria`; el título del mapa empieza por `Mapa`. |
@@ -47,8 +46,9 @@ El historial completo está en `CHANGELOG.md` y en `archive/DEVELOPMENT-2026-12-
 | 2026-11-08 | Aceptado | Punteros de Cline/Kilo en código; `templates/targets/` solo para `opencode.json`. |
 | 2026-11-08 | Aceptado | 0.3.0: adaptadores materializados y enlazados; `-Doctor` separa salud de preparación; prohibiciones críticas inline. |
 | 2026-11-08 | Aceptado | `-Doctor` sale 1 si falta puntero, target o skill; versión atrasada es aviso. |
-| 2026-11-14 | Aceptado | 0.4.2: `angular` y `fastapi` revalidadas en producción; SSR BFF + cookie `HttpOnly`; `commit()` en `get_db()`; UNIQUE = 409. |
+| 2026-11-14 | Aceptado | 0.4.2: `angular` y `fastapi` revalidadas en producción; BFF con cookie `HttpOnly`; `commit()` en `get_db()`; UNIQUE = 409. |
 | 2026-11-11 | Aceptado | Respaldos en carpeta única por operación, numerados si el destino existe; enlaces rotos se borran sin tocar su destino. |
+| 2026-12-10 | Aceptado | 0.8.0 workspace: manifiesto propio, bloque fusionado en `AGENTS.md`, `DEVELOPMENT.md` nunca se pisa; `-Update`/`-Doctor`/`-Uninstall` en la raíz. |
 
 ## Instalador
 
@@ -56,7 +56,7 @@ El historial completo está en `CHANGELOG.md` y en `archive/DEVELOPMENT-2026-12-
 |---|---|
 | `-Project <ruta>` | Copia `.baseline/`, manifiesto, puntero `AGENTS.md` y `.gitignore`. |
 | `-Target <cliente>` | `none` (defecto), `opencode`, `cline` o `kilo`. |
-| `-Workspace <ruta>` | `AGENTS.md` de ruteo y `DEVELOPMENT.md`; no copia skills. |
+| `-Workspace <ruta>` | Fusiona el bloque de ruteo en `AGENTS.md`, crea `DEVELOPMENT.md` si falta y escribe manifiesto de workspace; no copia skills. |
 | `-Update` | Refresca el conjunto declarado; retira el target anterior. |
 | `-Doctor` | Hashes, puntero, target, skills y adaptadores. |
 | `-Uninstall` | Quita solo lo agregado; conserva memoria y `.gitignore`. |
@@ -89,11 +89,11 @@ Fuente única `.baseline/skills/`; enlaces en `.agents/skills/` (y `.clinerules/
 - `budget.ps1`: tokens por skill y por description.
 - `memory.ps1`: rutas del mapa que no existen.
 - `sync.ps1`: deriva de las copias espejo.
-- `test.ps1`: tests de integración del instalador (30 casos).
+- `test.ps1`: tests de integración del instalador (36 casos).
 
 ## Estado verificado
 
-- `tools/verify.ps1` en verde: check, budget, memory, sync y 30/30 casos del instalador.
+- `tools/verify.ps1` en verde: check, budget, memory, sync y 36/36 casos del instalador.
 - **Sin verificar**: carga real de `opencode.json`, punteros y adaptadores por sus clientes; `-Workspace` en un workspace real; ejecución nativa en Linux/macOS.
 
 ## Pendientes
@@ -107,7 +107,5 @@ Fuente única `.baseline/skills/`; enlaces en `.agents/skills/` (y `.clinerules/
 7. Evaluar `harness-freshness`.
 8. Verificar en runtime `opencode.json` y adaptadores.
 9. Multi-target (`-Target` como lista).
-10. `-Update` en workspace (manifiesto propio).
-11. Validar plantillas antes de copiarlas.
-12. Verificar skills citadas en `AGENTS.md`.
-13. Workspace: fusión, manifiesto y desinstalación.
+10. Validar plantillas antes de copiarlas.
+11. Verificar skills citadas en `AGENTS.md`.

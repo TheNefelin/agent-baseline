@@ -1,6 +1,6 @@
 # OCI Always Free — límites y cobros
 
-> **Verificado 2026-10-17** contra `docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm` y el FAQ `oracle.com/cloud/free/faq/`. El detalle exacto cambia; la fuente oficial prevalece.
+> **Verificado 2026-12-10** contra `docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm` y el FAQ `oracle.com/cloud/free/faq/`. El detalle exacto cambia; la fuente oficial prevalece.
 
 ## Límites Always Free
 

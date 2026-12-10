@@ -58,7 +58,7 @@ Porque resuelve los problemas que matan a las APIs .NET cuando crecen, con decis
 | Serialización | System.Text.Json | CamelCase, sin ciclos |
 | Documentación | Swagger/Swashbuckle | Versionado compatible (ver §10) |
 
-> **Frescura (verificado 2026-10-13):** .NET 10 es **LTS** desde el **2025-11-11** (soporte hasta 2028-11-10) e incluye **C# 14** y **EF Core 10**; .NET 8 y .NET 9 están fuera de soporte (consulta https://dotnet.microsoft.com/platform/support/policy/dotnet-core antes de fijar el target). Fuente: .NET Blog, *Announcing .NET 10* (2025-11-11); Microsoft Learn, *What's New in EF Core 10*.
+> **Frescura (verificado 2026-12-10):** .NET 10 es **LTS** desde el **2025-11-11** e incluye **C# 14** y **EF Core 10**; .NET 11 es **STS** desde el **2026-11-10**. Ambos tienen soporte hasta el **2028-11-14**; .NET 8 y .NET 9 terminaron soporte el **2026-11-10** (consulta https://dotnet.microsoft.com/platform/support/policy/dotnet-core antes de fijar el target). Fuente: Microsoft, *.NET and .NET Core Support Policy* (actualizada 2026-12-08).
 
 ---
 

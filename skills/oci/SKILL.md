@@ -18,7 +18,7 @@ description: "Oracle Cloud (OCI) con foco en Always Free: instancias Ampere, red
 | Solo contenerizar / orquestar | `docker` / `kubernetes` |
 | Solo publicar un sitio (no infraestructura) | `github-actions` |
 
-> **Frescura (verificado 2026-10-17):** el **Always Free** de OCI quedó en **2 OCPU + 12 GB RAM** (Ampere A1) y **200 GB de Block Volume**, reducido desde 4 OCPU / 24 GB (cambio efectivo ~2026-06-15; los incumplimientos empezaron a deshabilitarse ~2026-08-18, según reportes de la comunidad/InfoQ, no un aviso oficial). Fuente oficial: `docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm`.
+> **Frescura (verificado 2026-12-10):** el **Always Free** de OCI quedó en **2 OCPU + 12 GB RAM** (Ampere A1) y **200 GB de Block Volume**, reducido desde 4 OCPU / 24 GB (cambio efectivo ~2026-06-15; los incumplimientos empezaron a deshabilitarse ~2026-08-18, según reportes de la comunidad/InfoQ, no un aviso oficial). Fuente oficial: `docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm`.
 
 ## Always Free (límites duros)
 

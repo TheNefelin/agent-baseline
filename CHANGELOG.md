@@ -8,6 +8,16 @@ Criterio de versión:
 - **Minor**: skill nueva o ampliada.
 - **Patch**: correcciones de texto, frescura, typos.
 
+## [0.8.0] - 2026-12-10
+
+### Agregado
+- Workspace con manifiesto propio (`.baseline.json`, `mode: "workspace"`): bloque gestionado en `AGENTS.md` fusionado por marcadores, `-Update`, `-Doctor`, `-Uninstall` y `-WhatIf` en la raíz. `DEVELOPMENT.md` se crea si falta y nunca se pisa; no se copian skills.
+- 6 casos de integración de workspace (36 en total).
+
+### Corregido
+- Frescura revalidada contra fuentes oficiales: `dotnet` (.NET 11 STS; soporte hasta 2028-11-14), `angular` (22.3.3), `fastapi` (FastAPI 0.167.0, SQLAlchemy 2.1.10, Pydantic 2.14.4, httpx 0.29.0, PostgreSQL 19, Python 3.15), `astro` (7.5.0), `github-actions` (Node 26 LTS), `aws` y `oci` (fechas de verificación), `podcast-video` (DaVinci Resolve 21.2.1, FFmpeg 9.1, HandBrake 1.11.2).
+- `podcast-video`: la versión Free sí incluye colaboración multiusuario, HDR grading, subida a YouTube/Vimeo/X y render 4K; corregido contra Blackmagic.
+
 ## [0.7.4] - 2026-12-10
 
 ### Corregido

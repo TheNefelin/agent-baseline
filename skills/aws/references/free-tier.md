@@ -1,6 +1,6 @@
 # AWS Free Tier — detalle por servicio
 
-> Límites **verificados 2026-10-14**. Son volátiles: contrastar siempre con `https://aws.amazon.com/free/` antes de desplegar. La fuente oficial prevalece sobre este archivo.
+> Límites **verificados 2026-12-10**. Son volátiles: contrastar siempre con `https://aws.amazon.com/free/` antes de desplegar. La fuente oficial prevalece sobre este archivo.
 
 ## Always Free (mientras seas cliente; ambos planes)
 

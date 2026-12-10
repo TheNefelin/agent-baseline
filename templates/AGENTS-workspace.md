@@ -14,13 +14,7 @@ Antes de tocar código, identifica a qué proyecto pertenece la tarea y lee, en 
 
 ## Proyectos
 
-| Proyecto | Ruta | Stack | Qué hace |
-|---|---|---|---|
-| _(ejemplo)_ frontend | `frontend/` | Angular 22 | interfaz de usuario |
-| _(ejemplo)_ backend | `backend/` | FastAPI | API REST |
-| _(ejemplo)_ mockup | `mockup/` | HTML/CSS | diseño previo, no producción |
-
-Completar esta tabla al agregar un proyecto: es lo único que le dice al agente qué existe.
+La lista de proyectos (ruta, stack, qué hace, puerto, dependencias) vive en `DEVELOPMENT.md` → «Mapa de proyectos». Léela antes de rutear y actualízala al agregar uno; no se duplica aquí para que el bloque gestionado no pise tus datos.
 
 ## Reglas transversales
 
@@ -29,3 +23,5 @@ Completar esta tabla al agregar un proyecto: es lo único que le dice al agente 
 - No toques el `.git` de un subproyecto desde otro.
 - Si el pedido no dice a qué proyecto pertenece y hay más de uno posible, pregunta antes de asumir.
 - Los pendientes y decisiones de composición viven en el `DEVELOPMENT.md` de la raíz; los de cada proyecto, en el suyo.
+
+> Bloque gestionado por agent-baseline: se reemplaza con `-Update`. Tu contenido va fuera de los marcadores.

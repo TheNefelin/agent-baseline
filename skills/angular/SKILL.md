@@ -25,7 +25,7 @@ Guía para construir y revisar aplicaciones Angular **signal-based** con criteri
 
 **Piso: Angular 21. Probado: 22.x.** Todo lo que sigue asume ese piso; no se escribe código compatible con versiones anteriores.
 
-> **Frescura:** verificado 2026-11-14 · ámbito: Angular 22.2.4–22.2.5, RxJS 7.8.2, TypeScript 6.0.3, Vitest 5.0.5; sin `zone.js` (zoneless por defecto) · fuente: tipos de los paquetes instalados. Al cambiar de major, revalidar.
+> **Frescura:** verificado 2026-12-10 · ámbito: Angular 22.3.3 (última estable; soporte activo hasta 2027-06 y LTS hasta 2028-06; v23 prevista ~2027-06), RxJS 7.8.x, TypeScript 6.0.x (Angular 22 exige `>=6.0 <6.1`), sin `zone.js` (zoneless por defecto) · fuente: angular.dev/reference/releases y metadatos de `@angular/core@22.3.3`. Al cambiar de major, revalidar.
 
 | Capacidad | Disponibilidad |
 |---|---|

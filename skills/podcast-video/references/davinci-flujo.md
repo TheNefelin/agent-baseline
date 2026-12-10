@@ -54,9 +54,8 @@
 
 ## Limitaciones de la versión Free
 
-- Sin render en 4K/8K (máx. 3840×2160 en algunas configs, pero limitado).
+- Máx. 3840×2160 (4K) a 60 fps y 8-bit: 8K, 10-bit/120 fps y resoluciones mayores son de Studio.
 - Sin efectos de IA (Magic Mask, Voice Isolation avanzado) en la versión Free de v21; en v21 algunos se incluyen.
-- Sin colaboración multiusuario.
-- Sin exportación a YouTube/Vimeo directa desde Resolve.
+- La colaboración multiusuario, el HDR grading y la subida directa a YouTube/Vimeo/X (quick export) están incluidos en la free; los límites reales dependen del hardware y del formato de salida.
 
 Para la mayoría de podcasts, la versión Free es suficiente.

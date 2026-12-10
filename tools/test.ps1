@@ -395,6 +395,76 @@ try {
         & $Install -Project $proj -Skills angular -Target none -Force | Out-Null
         if (-not (Test-Path -LiteralPath (Join-Path $foreign 'ajeno.txt'))) { throw "Piso el adaptador ajeno" }
     }
+
+    Test-Case "Workspace: instala bloque, manifiesto y DEVELOPMENT.md" {
+        $ws = Join-Path $temp 'ws1'
+        New-Item -ItemType Directory -Force -Path $ws | Out-Null
+        & $Install -Mode workspace -Workspace $ws -Force | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "Fallo la instalacion de workspace" }
+        $m = Join-Path $ws '.baseline.json'
+        if (-not (Test-Path -LiteralPath $m)) { throw "No se creo el manifiesto" }
+        $j = [System.IO.File]::ReadAllText($m) | ConvertFrom-Json
+        if ($j.mode -ne 'workspace') { throw "El manifiesto no es de workspace" }
+        if (-not (Test-Path -LiteralPath (Join-Path $ws 'DEVELOPMENT.md'))) { throw "No se creo DEVELOPMENT.md" }
+        $t = [System.IO.File]::ReadAllText((Join-Path $ws 'AGENTS.md'))
+        if ($t -notmatch 'agent-baseline:start') { throw "No se creo el bloque de ruteo" }
+        if (Test-Path -LiteralPath (Join-Path $ws '.baseline')) { throw "El workspace copio skills" }
+    }
+
+    Test-Case "Workspace: fusiona AGENTS.md existente sin perder contenido" {
+        $ws = Join-Path $temp 'ws2'
+        New-Item -ItemType Directory -Force -Path $ws | Out-Null
+        [System.IO.File]::WriteAllText((Join-Path $ws 'AGENTS.md'), "# Mi workspace`n`nNota propia`n", $Utf8)
+        & $Install -Workspace $ws -Force | Out-Null
+        $t = [System.IO.File]::ReadAllText((Join-Path $ws 'AGENTS.md'))
+        if ($t -notmatch 'Nota propia') { throw "Se perdio el contenido propio" }
+        if ($t -notmatch 'agent-baseline:start') { throw "No se fusiono el bloque" }
+    }
+
+    Test-Case "Workspace: -Update refresca el bloque y conserva DEVELOPMENT.md" {
+        $ws = Join-Path $temp 'ws3'
+        New-Item -ItemType Directory -Force -Path $ws | Out-Null
+        & $Install -Workspace $ws -Force | Out-Null
+        $dev = Join-Path $ws 'DEVELOPMENT.md'
+        Add-Content -LiteralPath $dev -Value 'memoria propia'
+        $agents = Join-Path $ws 'AGENTS.md'
+        $t = [System.IO.File]::ReadAllText($agents)
+        [System.IO.File]::WriteAllText($agents, ($t -replace 'Regla de ruteo', 'Regla cambiada'), $Utf8)
+        & $Install -Workspace $ws -Update -Force | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "Fallo -Update" }
+        $t2 = [System.IO.File]::ReadAllText($agents)
+        if ($t2 -notmatch 'Regla de ruteo') { throw "No se refresco el bloque" }
+        if ([System.IO.File]::ReadAllText($dev) -notmatch 'memoria propia') { throw "Piso la memoria" }
+    }
+
+    Test-Case "Workspace: -Doctor en verde tras instalar" {
+        $ws = Join-Path $temp 'ws4'
+        New-Item -ItemType Directory -Force -Path $ws | Out-Null
+        & $Install -Workspace $ws -Force | Out-Null
+        $r = Invoke-InstallChild -CliArgs @('-Workspace', $ws, '-Doctor')
+        if ($r.ExitCode -ne 0) { throw ("-Doctor fallo: {0}" -f $r.Output) }
+    }
+
+    Test-Case "Workspace: -Uninstall quita el bloque y conserva DEVELOPMENT.md" {
+        $ws = Join-Path $temp 'ws5'
+        New-Item -ItemType Directory -Force -Path $ws | Out-Null
+        [System.IO.File]::WriteAllText((Join-Path $ws 'AGENTS.md'), "# Mi workspace`n`nNota propia`n", $Utf8)
+        & $Install -Workspace $ws -Force | Out-Null
+        & $Install -Workspace $ws -Uninstall -Force | Out-Null
+        if (Test-Path -LiteralPath (Join-Path $ws '.baseline.json')) { throw "Quedo el manifiesto" }
+        if (-not (Test-Path -LiteralPath (Join-Path $ws 'DEVELOPMENT.md'))) { throw "Borro la memoria" }
+        $t = [System.IO.File]::ReadAllText((Join-Path $ws 'AGENTS.md'))
+        if ($t -match 'agent-baseline') { throw "Quedo rastro del bloque" }
+        if ($t -notmatch 'Nota propia') { throw "Se perdio contenido propio" }
+    }
+
+    Test-Case "Workspace: -WhatIf no escribe nada" {
+        $ws = Join-Path $temp 'ws6'
+        New-Item -ItemType Directory -Force -Path $ws | Out-Null
+        & $Install -Workspace $ws -WhatIf | Out-Null
+        if (Test-Path -LiteralPath (Join-Path $ws '.baseline.json')) { throw "Escribio el manifiesto con -WhatIf" }
+        if (Test-Path -LiteralPath (Join-Path $ws 'AGENTS.md')) { throw "Escribio AGENTS.md con -WhatIf" }
+    }
 } finally {
     try { Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue } catch {}
 }

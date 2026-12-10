@@ -842,43 +842,206 @@ function Install-Project {
     Write-Host "Abre el agente dentro del proyecto para que lea AGENTS.md."
 }
 
-function Install-Workspace {
+function Get-WorkspaceAgentsBlock {
+    $tpl = [System.IO.File]::ReadAllText((Join-Path $Root 'templates/AGENTS-workspace.md'))
+    $lines = @($tpl -split "`r?`n")
+    if ($lines.Count -gt 0 -and $lines[0].Trim() -match '^#\s+AGENTS\.md') {
+        $tpl = (@($lines | Select-Object -Skip 1) -join "`n")
+    }
+    return $tpl.Trim()
+}
+
+function Get-StringSha {
+    param([string]$Text)
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        $hash = $sha.ComputeHash($Utf8.GetBytes($Text))
+        return ([System.BitConverter]::ToString($hash) -replace '-', '')
+    } finally { $sha.Dispose() }
+}
+
+function Get-ManifestMode {
     param([string]$Path)
+    $manifestPath = Join-Path $Path $ManifestName
+    if (-not (Test-Path -LiteralPath $manifestPath)) { return $null }
+    try { $m = [System.IO.File]::ReadAllText($manifestPath) | ConvertFrom-Json } catch { return 'corrupto' }
+    if ($m -eq $null) { return 'corrupto' }
+    if ($m.PSObject.Properties['mode'] -and $m.mode) { return [string]$m.mode }
+    return 'local'
+}
+
+function Read-WorkspaceManifest {
+    param([string]$Path, [switch]$Required)
+    $manifestPath = Join-Path $Path $ManifestName
+    if (-not (Test-Path -LiteralPath $manifestPath)) {
+        if ($Required) { Fail ("No hay manifiesto de workspace en {0}. Instala primero: `"{1}`" -Mode workspace -Workspace `"{0}`"" -f $Path, $PSCommandPath) }
+        return $null
+    }
+    try { $m = [System.IO.File]::ReadAllText($manifestPath) | ConvertFrom-Json } catch { Fail "Manifiesto corrupto o ilegible: $manifestPath" }
+    if ($m -eq $null) { Fail "Manifiesto corrupto o ilegible: $manifestPath" }
+    if ($m.mode -ne 'workspace') {
+        Fail ("El manifiesto de {0} no es de workspace (mode={1}). Usa el flujo de proyecto (-Mode project)." -f $Path, $m.mode)
+    }
+    return $m
+}
+
+function Install-Workspace {
+    param([string]$Path, [switch]$UpdateOnly)
     if (-not (Test-Path -LiteralPath $Path)) { Fail "No existe la ruta: $Path" }
+    if (-not (Test-Path -LiteralPath $Path -PathType Container)) { Fail "La ruta no es un directorio: $Path" }
     $Path = (Resolve-Path -LiteralPath $Path).Path
-    $backupDir = New-BackupDir -Path $Path
+    $manifestPath = Join-Path $Path $ManifestName
     $agents = Join-Path $Path 'AGENTS.md'
     $dev = Join-Path $Path 'DEVELOPMENT.md'
+
+    if (Test-Path -LiteralPath $manifestPath) {
+        Read-WorkspaceManifest -Path $Path | Out-Null
+    } elseif ($UpdateOnly) {
+        Read-WorkspaceManifest -Path $Path -Required | Out-Null
+    }
 
     Write-Host ""
     Write-Host ("Workspace: {0}" -f $Path)
     if ($WhatIf) {
-        Write-Host "Plan (no se escribe nada): AGENTS.md de ruteo + DEVELOPMENT.md de composicion. El modo workspace no copia skills." -ForegroundColor Yellow
+        if ($UpdateOnly) {
+            Write-Host "Plan (no se escribe nada): refrescar el bloque de ruteo de AGENTS.md y el manifiesto; DEVELOPMENT.md no se toca." -ForegroundColor Yellow
+        } else {
+            Write-Host "Plan (no se escribe nada): fusionar AGENTS.md de ruteo + DEVELOPMENT.md de composicion (si falta) + manifiesto. El modo workspace no copia skills." -ForegroundColor Yellow
+        }
         return
     }
 
+    $block = Get-WorkspaceAgentsBlock
+    $backupDir = New-BackupDir -Path $Path
+    if (Add-GitIgnoreEntry -Path $Path -BackupDir $backupDir) {
+        Write-Host ("  {0}: .baseline-backup/ agregado" -f '.gitignore')
+    }
+
+    $existing = ''
     if (Test-Path -LiteralPath $agents) {
         Backup-File -Path $agents -BackupDir $backupDir
-    } else {
-        Copy-Item -LiteralPath (Join-Path $Root 'templates/AGENTS-workspace.md') -Destination $agents -Force
+        $existing = [System.IO.File]::ReadAllText($agents)
     }
+    $merged = Merge-MarkedBlock -Existing $existing -Body $block
+    if ([string]::IsNullOrWhiteSpace($existing) -or $existing.Trim() -eq '# AGENTS.md') {
+        $merged = "# AGENTS.md`n`n" + $merged
+    }
+    Write-Utf8 $agents ($merged.TrimEnd() + "`n")
+
+    $devCreated = $false
     if (Test-Path -LiteralPath $dev) {
-        Backup-File -Path $dev -BackupDir $backupDir
+        Write-Host "  DEVELOPMENT.md existente: se conserva sin cambios (es memoria)." -ForegroundColor Cyan
     } else {
         Copy-Item -LiteralPath (Join-Path $Root 'templates/DEVELOPMENT-workspace.md') -Destination $dev -Force
+        $devCreated = $true
     }
-    if ((Test-Path -LiteralPath $agents) -or (Test-Path -LiteralPath $dev)) {
-        Write-Host "Workspace actualizado: AGENTS.md/DEVELOPMENT.md en la raiz (respaldados si existian)." -ForegroundColor Green
+
+    $manifest = [ordered]@{
+        schemaVersion   = 1
+        baselineVersion = $Version
+        mode            = 'workspace'
+        installedAt     = (Get-Date).ToString('o')
+        skills          = @()
+        targets         = @()
+        files           = [ordered]@{ 'AGENTS.md' = (Get-StringSha -Text $block) }
+    }
+    Write-Utf8 $manifestPath ($manifest | ConvertTo-Json -Depth 6)
+
+    $agentsState = if ($existing) { 'fusionado' } else { 'creado' }
+    $devState = if ($devCreated) { 'creado desde plantilla' } else { 'conservado' }
+    Write-Host ""
+    if ($UpdateOnly) {
+        Write-Host "Workspace actualizado." -ForegroundColor Green
     } else {
-        Write-Host "Workspace inicializado: AGENTS.md y DEVELOPMENT.md en la raiz." -ForegroundColor Green
+        Write-Host "Workspace instalado." -ForegroundColor Green
     }
-    Write-Host "Nota: el modo workspace no copia skills; corre -Mode project por subproyecto." -ForegroundColor Cyan
+    Write-Host ("  AGENTS.md: bloque de ruteo {0}" -f $agentsState)
+    Write-Host ("  DEVELOPMENT.md: {0}" -f $devState)
+    Write-Host ("  {0}: manifiesto de workspace" -f $ManifestName)
+    Write-Host "  Sin skills en la raiz: instala por subproyecto con -Mode project -Project <subproyecto>." -ForegroundColor Cyan
+}
+
+function Test-WorkspaceDoctor {
+    param([string]$Path)
+    if (-not (Test-Path -LiteralPath $Path)) { Fail "No existe la ruta: $Path" }
+    $Path = (Resolve-Path -LiteralPath $Path).Path
+    $m = Read-WorkspaceManifest -Path $Path -Required
+    $bad = 0
+    Write-Host ""
+    Write-Host ("Manifiesto: v{0}, {1}, sin skills" -f $m.baselineVersion, $m.mode)
+    $agents = Join-Path $Path 'AGENTS.md'
+    if (-not (Test-Path -LiteralPath $agents)) {
+        Write-Host "FALLO  falta AGENTS.md (bloque de ruteo del workspace)" -ForegroundColor Red
+        $bad++
+    } else {
+        $text = [System.IO.File]::ReadAllText($agents)
+        $starts = @([regex]::Matches($text, '<!-- agent-baseline:start -->')).Count
+        if ($starts -ne 1) {
+            Write-Host ("FALLO  AGENTS.md tiene {0} bloques de agent-baseline; debe tener 1: corre -Update" -f $starts) -ForegroundColor Red
+            $bad++
+        } else {
+            $body = [regex]::Match($text, '(?s)<!-- agent-baseline:start -->(.*?)<!-- agent-baseline:end -->').Groups[1].Value.Trim()
+            $expected = ''
+            if ($m.PSObject.Properties['files'] -and $m.files.PSObject.Properties['AGENTS.md']) { $expected = [string]$m.files.'AGENTS.md' }
+            if (-not $expected) {
+                Write-Host "AVISO  el manifiesto no declara el hash de AGENTS.md; corre -Update." -ForegroundColor Yellow
+            } elseif ((Get-StringSha -Text $body) -ne $expected) {
+                Write-Host "AVISO  bloque de AGENTS.md desactualizado o modificado; corre -Update para refrescarlo." -ForegroundColor Yellow
+            } else {
+                Write-Host "OK     AGENTS.md: bloque de ruteo intacto" -ForegroundColor Green
+            }
+        }
+    }
+    if ($m.baselineVersion -ne $Version) {
+        Write-Host ("AVISO  instalado v{0}, disponible v{1}. Corre -Update." -f $m.baselineVersion, $Version) -ForegroundColor Yellow
+    }
+    if ($bad -gt 0) { exit 1 }
+}
+
+function Remove-Workspace {
+    param([string]$Path)
+    if (-not (Test-Path -LiteralPath $Path)) { Fail "No existe la ruta: $Path" }
+    $Path = (Resolve-Path -LiteralPath $Path).Path
+    Read-WorkspaceManifest -Path $Path -Required | Out-Null
+    $agents = Join-Path $Path 'AGENTS.md'
+
+    Write-Host ""
+    Write-Host ("Quitar workspace de: {0}" -f $Path)
+    if ($WhatIf) {
+        Write-Host "Plan (no se borra nada): quitar el bloque de ruteo de AGENTS.md y el manifiesto; conservar DEVELOPMENT.md (memoria)." -ForegroundColor Yellow
+        return
+    }
+
+    $backupDir = New-BackupDir -Path $Path
+    if (Test-Path -LiteralPath $agents) {
+        Backup-File -Path $agents -BackupDir $backupDir
+        $text = [System.IO.File]::ReadAllText($agents)
+        if ($text -match '(?s)<!-- agent-baseline:start -->.*?<!-- agent-baseline:end -->') {
+            $rest = ($text -replace '(?s)<!-- agent-baseline:start -->.*?<!-- agent-baseline:end -->', '').Trim()
+            if (Test-GeneratedOnly -Text $rest) {
+                Remove-Item -LiteralPath $agents -Force
+                Write-Host "  AGENTS.md eliminado (solo tenia el bloque gestionado)"
+            } else {
+                Write-Utf8 $agents ($rest + "`n")
+                Write-Host "  bloque quitado; AGENTS.md conservado con tu contenido"
+            }
+        } else {
+            Write-Host "  AGENTS.md sin marcadores; se conserva" -ForegroundColor Yellow
+        }
+    }
+    Remove-Item -LiteralPath (Join-Path $Path $ManifestName) -Force
+    Write-Host "  manifiesto eliminado"
+    Write-Host "Listo. La memoria del workspace (DEVELOPMENT.md) no se toco." -ForegroundColor Green
+    Write-Host ("Backups disponibles en {0}" -f $BackupRoot)
 }
 
 function Remove-Project {
     param([string]$Path)
     if (-not (Test-Path -LiteralPath $Path)) { Fail "No existe la ruta: $Path" }
     $Path = (Resolve-Path -LiteralPath $Path).Path
+    if ((Get-ManifestMode -Path $Path) -eq 'workspace') {
+        Fail ("{0} es un workspace, no un proyecto. Usa -Mode workspace -Workspace `"{0}`" -Uninstall." -f $Path)
+    }
     $payload = Join-Path $Path $PayloadDir
     $manifestPath = Join-Path $Path $ManifestName
     if (-not (Test-Path -LiteralPath $payload)) { Fail "No hay instalacion en $Path" }
@@ -1011,6 +1174,9 @@ function Test-Doctor {
         Fail ("No hay manifiesto en {0}. Instala primero: `"{1}`" -Mode project -Project `"{0}`" -Skills <lista>" -f $Path, $PSCommandPath)
     }
     $m = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+    if ($m.PSObject.Properties['mode'] -and $m.mode -eq 'workspace') {
+        Fail ("{0} es un workspace, no un proyecto. Usa -Mode workspace -Workspace `"{0}`" -Doctor." -f $Path)
+    }
     $bad = 0
     $skills = @(@($m.skills) | Where-Object { $_ })
     $targets = @()
@@ -1190,15 +1356,25 @@ if ($ListSkills) {
     exit 0
 }
 
+$pathHint = if ($Workspace) { $Workspace } elseif ($Project) { $Project } else { (Get-Location).Path }
+$manifestMode = Get-ManifestMode -Path $pathHint
+# Un workspace se atiende por ruta explicita, por -Mode workspace o por el modo del manifiesto encontrado.
+$workspaceRequested = $false
+if ($Mode -eq 'workspace') {
+    $workspaceRequested = $true
+} elseif ($Mode -ne 'project' -and $Workspace -and -not $Project) {
+    $workspaceRequested = $true
+} elseif ($Mode -ne 'project' -and -not $Project -and -not $Workspace -and $manifestMode -eq 'workspace') {
+    $workspaceRequested = $true
+}
+
 if ($Doctor) {
-    $path = if ($Project) { $Project } else { (Get-Location).Path }
-    Test-Doctor -Path $path
+    if ($workspaceRequested) { Test-WorkspaceDoctor -Path $pathHint } else { Test-Doctor -Path $pathHint }
     exit 0
 }
 
 if ($Uninstall) {
-    $path = if ($Project) { $Project } else { (Get-Location).Path }
-    Remove-Project -Path $path
+    if ($workspaceRequested) { Remove-Workspace -Path $pathHint } else { Remove-Project -Path $pathHint }
     exit 0
 }
 
@@ -1210,14 +1386,8 @@ try {
     if ([Console]::IsInputRedirected) { $interactive = $false }
 } catch { }
 
-if ($Mode -eq 'workspace') {
-    $wsPath = if ($Workspace) { $Workspace } elseif ($Project) { $Project } else { (Get-Location).Path }
-    Install-Workspace -Path $wsPath
-    exit 0
-}
-
-if ($Workspace -and $Mode -ne 'project') {
-    Install-Workspace -Path $Workspace
+if ($workspaceRequested) {
+    if ($Update) { Install-Workspace -Path $pathHint -UpdateOnly } else { Install-Workspace -Path $pathHint }
     exit 0
 }
 
@@ -1227,12 +1397,8 @@ if (-not (Test-Path -LiteralPath $targetPath -PathType Container)) {
     Fail "La ruta especificada no es un directorio: $targetPath"
 }
 
-if ($Mode -eq 'workspace' -and (Test-Path -LiteralPath (Join-Path $targetPath $ManifestName))) {
-    if (-not $interactive) {
-        Fail "Ya existe una instalacion local (.baseline.json) en este proyecto. Usa -Mode project -Project . o -Update para actualizarla."
-    }
-    Write-Host "AVISO  Ya existe una instalacion local (.baseline.json) en este proyecto." -ForegroundColor Yellow
-    Write-Host "       Forzar -Mode workspace puede confundir el flujo. Si realmente es un workspace, usa -Mode workspace -Workspace ." -ForegroundColor Yellow
+if ((Get-ManifestMode -Path $targetPath) -eq 'workspace' -and -not $Force) {
+    Fail ("Hay una instalacion de workspace en {0} ({1} mode=workspace). Actualizala con -Mode workspace -Workspace `"{0}`" -Update, o usa -Force si de verdad quieres instalar un proyecto encima." -f $targetPath, $ManifestName)
 }
 
 if ($Update) {

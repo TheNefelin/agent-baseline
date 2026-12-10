@@ -5,7 +5,7 @@ description: "Edicion de video para podcast y extraccion de shorts: flujo en DaV
 
 # SKILL: Edicion de video para podcast
 
-> **Frescura:** verificado 2026-11-13 · ámbito: DaVinci Resolve 21.2 (Free), FFmpeg 7.x, HandBrake 1.8.x · fuente: documentación oficial de Blackmagic y ffmpeg.org. Al cambiar de major, revalidar.
+> **Frescura:** verificado 2026-12-10 · ámbito: DaVinci Resolve 21.2.1 (Free), FFmpeg 9.1, HandBrake 1.11.2 · fuente: blackmagicdesign.com, ffmpeg.org y github.com/HandBrake/HandBrake. Al cambiar de major, revalidar.
 
 Edición no lineal de podcast y extracción de shorts/clips. Decisiones opinadas, anti-patrones y patrones; no es un tutorial de cada herramienta.
 
@@ -59,8 +59,7 @@ Edición no lineal de podcast y extracción de shorts/clips. Decisiones opinadas
 - Sin efectos de IA (Magic Mask, Voice Isolation, Neural Engine) — exclusivos de Studio.
 - Sin text-based editing ni film grain — exclusivos de Studio.
 - Sin soporte para 10-bit/120 fps ni resoluciones más allá de 4K.
-- Sin exportación a YouTube/Vimeo directa desde Resolve.
-- La free no incluye multi-user collaboration (es de Studio); HDR con limitaciones en free.
+- La subida directa a YouTube, Vimeo y X sí está disponible con el quick export; la colaboración multiusuario y el HDR grading también están incluidos en la free según Blackmagic (los límites reales dependen del hardware y del formato de salida).
 
 ## Cuándo consultar referencias
 

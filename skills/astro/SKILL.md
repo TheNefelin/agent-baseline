@@ -26,7 +26,7 @@ Este archivo es un **skill**: se lee para replicar el patrón en cualquier proye
 
 El **cómo** se construye el sitio Astro (SSR, proxy BFF, auth Google, `Result<T>`) vive aquí.
 
-> **Frescura (verificado 2026-10-13):** Astro **7.3** (2026-09-03; última 7.3.8 el 2026-10-08), Tailwind **4** y DaisyUI **5**. Fuente: astro.build/blog.
+> **Frescura (verificado 2026-12-10):** Astro **7.5.0** (2026-12-10), Tailwind **4** y DaisyUI **5**; `@astrojs/check` soporta TypeScript `^5 || ^6` (no TS 7). Fuente: docs.astro.build, astro.build/blog y npm.
 
 ---
 

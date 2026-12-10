@@ -18,7 +18,7 @@ description: "AWS (EC2, S3, Lambda, IAM, VPC) y su Free Tier 2026: arquitectura,
 | Solo contenerizar / orquestar | `docker` / `kubernetes` |
 | Pipeline de CI/CD (OIDC hacia AWS) | `github-actions` |
 
-> **Frescura (verificado 2026-10-14):** el Free Tier de AWS **cambió para cuentas creadas desde el 2025-07-15**: ya no son 12 meses de servicios, sino un plan **Free con créditos** (6 meses) o un plan **Paid**; los servicios **Always Free (30+)** siguen vigentes en ambos planes. Las cuentas previas conservan el modelo legacy de 12 meses. Fuentes: `aws.amazon.com/free`, `docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-FAQ.html`.
+> **Frescura (verificado 2026-12-10):** el Free Tier de AWS **cambió para cuentas creadas desde el 2025-07-15**: ya no son 12 meses de servicios, sino un plan **Free con créditos** (6 meses) o un plan **Paid**; los servicios **Always Free (30+)** siguen vigentes en ambos planes. Las cuentas previas conservan el modelo legacy de 12 meses. Fuentes: `aws.amazon.com/free`, `docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-FAQ.html`.
 
 ## Modelos de cuenta (2026)
 

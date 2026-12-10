@@ -52,10 +52,13 @@ Si el proyecto no existe o no tiene stack reconocible, el instalador pregunta an
 
 **Modo manual:** copia `AGENTS.md` y las skills que uses a `<proyecto>/.baseline/`, crea un `AGENTS.md` en la raíz que apunte ahí. En proyecto nuevo, copia además `templates/DEVELOPMENT.md`.
 
-**Workspace con varios proyectos:** si la carpeta contiene varios repos (cada uno con `.git`), usa modo workspace. Cada proyecto sigue siendo autosuficiente.
+**Workspace con varios proyectos:** si la carpeta contiene varios repos (cada uno con `.git`), usa modo workspace. La raíz recibe su propio manifiesto y un bloque de ruteo fusionado en `AGENTS.md`; `DEVELOPMENT.md` se crea si falta y no se pisa (es memoria). Cada proyecto sigue siendo autosuficiente y el workspace no copia skills.
 
 ```powershell
-.\tools\install.ps1 -Mode workspace -Workspace .
+.\tools\install.ps1 -Mode workspace -Workspace .            # instalar o fusionar
+.\tools\install.ps1 -Mode workspace -Workspace . -Update    # refrescar el bloque
+.\tools\install.ps1 -Mode workspace -Workspace . -Doctor    # verificar
+.\tools\install.ps1 -Mode workspace -Workspace . -Uninstall # quitar el bloque; conserva DEVELOPMENT.md
 ```
 
 Plantillas: `templates/AGENTS-workspace.md` y `templates/DEVELOPMENT-workspace.md`.

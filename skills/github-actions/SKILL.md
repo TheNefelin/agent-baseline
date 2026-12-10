@@ -7,7 +7,7 @@ description: "CI/CD con GitHub Actions: workflows, jobs, matrix, secrets, cache,
 
 > Pipelines de CI/CD con GitHub Actions. Convenciones, anti-patrones y patrones; no es un tutorial de YAML.
 
-> **Frescura (verificado 2026-10-16):** `uses` citados: `actions/checkout@v7`, `setup-node@v7`, `upload-artifact@v7`, `download-artifact@v8`, CodeQL `@v4` y las de Pages (`configure-pages@v6`, `upload-pages-artifact@v5`, `deploy-pages@v5`). La matrix usa solo Node soportado (**18 y 20 están EOL**; 22 en mantenimiento, 24 LTS). Fuentes: `github.com/actions/*/releases`, `github.com/nodejs/Release`.
+> **Frescura (verificado 2026-12-10):** `uses` citados: `actions/checkout@v7`, `setup-node@v7`, `upload-artifact@v7`, `download-artifact@v8`, CodeQL `@v4` y las de Pages (`configure-pages@v6`, `upload-pages-artifact@v5`, `deploy-pages@v5`). La matrix usa solo Node soportado (**18 y 20 están EOL**; 22 en mantenimiento, 24 LTS y 26 LTS actual). Fuentes: `github.com/actions/*/releases`, `nodejs.org/en/about/previous-releases`.
 
 ## Cuándo NO usar
 

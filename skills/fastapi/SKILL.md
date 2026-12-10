@@ -59,7 +59,7 @@ Porque resuelve los problemas que matan a las APIs FastAPI cuando crecen, con de
 | Email transaccional | Brevo REST API (`/v3/smtp/email`) con `httpx` async (el patrón aplica a cualquier proveedor) |
 | Tests | `pytest` + `pytest-asyncio` + `httpx` |
 
-> **Frescura:** verificado 2026-11-14 · ámbito: FastAPI 0.162.7, SQLAlchemy 2.1.8, Pydantic 2.14.3, httpx 0.28.1, pytest 9.2.0, PostgreSQL 18, Python 3.14 · fuente: `requirements.txt` de un proyecto en producción con la suite en verde. Al cambiar de major, revalidar contra las release notes.
+> **Frescura:** verificado 2026-12-10 · ámbito: FastAPI 0.167.0, SQLAlchemy 2.1.10, Pydantic 2.14.4, httpx 0.29.0, pytest 9.2.0, PostgreSQL 19, Python 3.15 (el piso del patrón sigue siendo 3.12+) · fuente: PyPI, postgresql.org y python.org. Al cambiar de major, revalidar contra las release notes.
 
 ---
 
