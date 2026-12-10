@@ -8,6 +8,16 @@ Criterio de versión:
 - **Minor**: skill nueva o ampliada.
 - **Patch**: correcciones de texto, frescura, typos.
 
+## [0.6.3] - 2026-12-10
+
+### Corregido
+- `install.ps1`: las rutas se resuelven a absolutas antes de escribir (manifiesto y respaldos coherentes con `-Project .` o rutas relativas).
+- `install.ps1`: `Detect-Skills` descarta stacks sin skill en el catálogo en vez de abortar; se elimina la detección muerta.
+- `install.ps1`: `-Force` sobre una instalación existente limpia las skills no declaradas, igual que `-Update`.
+- `install.ps1`: `-Uninstall` respalda `opencode.json` y nunca borra un archivo con contenido propio; solo quita las entradas de agent-baseline.
+- `install.ps1`: los adaptadores de descubrimiento no reemplazan directorios ajenos y se verifica el borrado real.
+- `test.ps1`: casos de regresión para rutas relativas, detección filtrada, `-Force`, `opencode.json` y adaptadores ajenos.
+
 ## [0.6.2] - 2026-11-27
 
 ### Corregido

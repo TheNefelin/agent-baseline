@@ -336,6 +336,65 @@ try {
         if ($r.ExitCode -ne 0) { throw ("exit {0}: {1}" -f $r.ExitCode, $r.Output) }
         if ($r.Output -match 'Nueva version') { throw ("Ofrecio actualizar sin haber version nueva: {0}" -f $r.Output) }
     }
+
+    Test-Case "Rutas relativas: -Project . instala en el directorio actual y no en el del proceso" {
+        $proj = Join-Path $temp 'p-rel'
+        New-Item -ItemType Directory -Force -Path $proj | Out-Null
+        $agentsHash = (Get-FileHash -LiteralPath (Join-Path $Root 'AGENTS.md') -Algorithm SHA256).Hash
+        $cliArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $Install, '-Project', '.', '-Skills', 'angular', '-Target', 'none', '-Force')
+        $proc = Start-Process -FilePath $ShellExe -ArgumentList $cliArgs -WorkingDirectory $proj -NoNewWindow -Wait -PassThru
+        if ($proc.ExitCode -ne 0) { throw ("exit {0}" -f $proc.ExitCode) }
+        if (-not (Test-Path -LiteralPath (Join-Path $proj '.baseline.json'))) { throw "No escribio el manifiesto en el directorio actual" }
+        if ((Get-FileHash -LiteralPath (Join-Path $Root 'AGENTS.md') -Algorithm SHA256).Hash -ne $agentsHash) { throw "Escribio en la raiz del repo" }
+        $r = Invoke-InstallChild -CliArgs @('-Project', $proj, '-Doctor')
+        if ($r.ExitCode -ne 0) { throw ("-Doctor fallo: {0}" -f $r.Output) }
+    }
+
+    Test-Case "Detect-Skills ignora stacks sin skill en el catalogo" {
+        $proj = Join-Path $temp 'p-detect'
+        New-Item -ItemType Directory -Force -Path $proj | Out-Null
+        [System.IO.File]::WriteAllText((Join-Path $proj 'go.mod'), "module example.com/x`n", $Utf8)
+        [System.IO.File]::WriteAllText((Join-Path $proj 'angular.json'), "{}`n", $Utf8)
+        $r = Invoke-InstallChild -CliArgs @('-Project', $proj, '-Target', 'none')
+        if ($r.ExitCode -ne 0) { throw ("exit {0}: {1}" -f $r.ExitCode, $r.Output) }
+        if ($r.Output -match 'Skill desconocida: go') { throw "Sigue intentando instalar una skill inexistente" }
+    }
+
+    Test-Case "-Force deja el mismo conjunto de skills que -Update" {
+        $proj = Join-Path $temp 'p-force'
+        New-Item -ItemType Directory -Force -Path $proj | Out-Null
+        & $Install -Project $proj -Skills angular,docker -Target none -Force | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "Fallo la primera instalacion" }
+        & $Install -Project $proj -Skills angular -Target none -Force | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "Fallo la reinstalacion con -Force" }
+        $r = Invoke-InstallChild -CliArgs @('-Project', $proj, '-Doctor')
+        if ($r.ExitCode -ne 0) { throw ("-Doctor fallo: {0}" -f $r.Output) }
+    }
+
+    Test-Case "Uninstall conserva opencode.json con datos del usuario" {
+        $proj = Join-Path $temp 'p-opencode'
+        New-Item -ItemType Directory -Force -Path $proj | Out-Null
+        & $Install -Project $proj -Skills angular -Target opencode -Force | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "Fallo la instalacion con target opencode" }
+        $cfg = Join-Path $proj 'opencode.json'
+        if (-not (Test-Path -LiteralPath $cfg)) { throw "No se creo opencode.json" }
+        $j = [System.IO.File]::ReadAllText($cfg) | ConvertFrom-Json
+        $j | Add-Member -NotePropertyName 'share' -NotePropertyValue 'disabled' -Force
+        [System.IO.File]::WriteAllText($cfg, ($j | ConvertTo-Json -Depth 10), $Utf8)
+        & $Install -Project $proj -Uninstall -Force | Out-Null
+        if (-not (Test-Path -LiteralPath $cfg)) { throw "Borro opencode.json con datos del usuario" }
+        $after = [System.IO.File]::ReadAllText($cfg) | ConvertFrom-Json
+        if (-not $after.PSObject.Properties['share']) { throw "Perdio la clave del usuario" }
+    }
+
+    Test-Case "Los adaptadores no pisan directorios ajenos" {
+        $proj = Join-Path $temp 'p-adapter'
+        $foreign = Join-Path $proj '.agents/skills/angular'
+        New-Item -ItemType Directory -Force -Path $foreign | Out-Null
+        [System.IO.File]::WriteAllText((Join-Path $foreign 'ajeno.txt'), "x`n", $Utf8)
+        & $Install -Project $proj -Skills angular -Target none -Force | Out-Null
+        if (-not (Test-Path -LiteralPath (Join-Path $foreign 'ajeno.txt'))) { throw "Piso el adaptador ajeno" }
+    }
 } finally {
     try { Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue } catch {}
 }

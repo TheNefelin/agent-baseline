@@ -160,25 +160,11 @@ function Detect-Skills {
     if (Test-Path -LiteralPath (Join-Path $Path 'docker-compose.yml')) { $found.Add('docker') }
     if (Test-Path -LiteralPath (Join-Path $Path '.github/workflows')) { $found.Add('github-actions') }
     if (Test-Path -LiteralPath (Join-Path $Path 'Chart.yaml')) { $found.Add('kubernetes') }
-    if (Test-Path -LiteralPath (Join-Path $Path 'go.mod')) { $found.Add('go') }
-    if (Test-Path -LiteralPath (Join-Path $Path 'Cargo.toml')) { $found.Add('rust') }
-    foreach ($f in @('pom.xml','build.gradle','build.gradle.kts')) {
-        if (Test-Path -LiteralPath (Join-Path $Path $f)) { $found.Add('java'); break }
-    }
-    Get-ChildItem -LiteralPath $Path -Filter 'settings.gradle*' -Depth 2 -ErrorAction SilentlyContinue | ForEach-Object { if ($found -notcontains 'java') { $found.Add('java') } }
-    foreach ($f in @('next.config.js','next.config.ts','next.config.mjs','nuxt.config.ts','nuxt.config.js','vite.config.ts','vite.config.js','svelte.config.js','svelte.config.ts','astro.config.mjs','astro.config.ts')) {
-        if (Test-Path -LiteralPath (Join-Path $Path $f)) { break }
-    }
-    if ((Test-Path -LiteralPath (Join-Path $Path 'next.config.js')) -or (Test-Path -LiteralPath (Join-Path $Path 'next.config.ts')) -or (Test-Path -LiteralPath (Join-Path $Path 'next.config.mjs'))) { }
-    if ((Test-Path -LiteralPath (Join-Path $Path 'nuxt.config.ts')) -or (Test-Path -LiteralPath (Join-Path $Path 'nuxt.config.js'))) { }
-    if ((Test-Path -LiteralPath (Join-Path $Path 'vite.config.ts')) -or (Test-Path -LiteralPath (Join-Path $Path 'vite.config.js'))) { }
-    if ((Test-Path -LiteralPath (Join-Path $Path 'svelte.config.js')) -or (Test-Path -LiteralPath (Join-Path $Path 'svelte.config.ts'))) { }
     if ((Test-Path -LiteralPath (Join-Path $Path 'astro.config.mjs')) -or (Test-Path -LiteralPath (Join-Path $Path 'astro.config.ts'))) { $found.Add('astro') }
-    if (Test-Path -LiteralPath (Join-Path $Path 'composer.json')) { $found.Add('php') }
-    if (Test-Path -LiteralPath (Join-Path $Path 'Gemfile')) { $found.Add('ruby') }
-    if (Test-Path -LiteralPath (Join-Path $Path 'mix.exs')) { $found.Add('elixir') }
     Get-ChildItem -LiteralPath $Path -Filter *.csproj -Recurse -Depth 3 -ErrorAction SilentlyContinue | ForEach-Object { if ($found -notcontains 'dotnet') { $found.Add('dotnet') } }
-    return @($found | Select-Object -Unique)
+    # Una deteccion sin skill en el catalogo no debe abortar la instalacion.
+    $valid = @(Get-SkillNames)
+    return @($found | Where-Object { $valid -contains $_ } | Select-Object -Unique)
 }
 
 function Ask-Choice {
@@ -265,9 +251,9 @@ function Remove-AdapterPath {
         try { Remove-Item -LiteralPath $Path -Recurse -Force -ErrorAction Stop; return $true } catch {}
         return $false
     }
-    # Directorio real con contenido.
+    # Directorio real con contenido: reportar si de verdad se borro.
     Remove-Item -LiteralPath $Path -Recurse -Force -ErrorAction SilentlyContinue
-    return $true
+    return (-not (Test-AdapterExists -Path $Path))
 }
 
 function Test-AdapterLink {
@@ -322,13 +308,42 @@ function New-AdapterLink {
     Copy-AdapterDir -Src $Src -Dst $Dst
     return 'copy'
 }
+function Test-AdapterOwned {
+    param([string]$Path, [string]$SourceDir)
+    # Solo se reemplaza lo que creo este instalador: un enlace hacia SourceDir o una
+    # copia cuyo SKILL.md coincide. Un directorio ajeno se conserva.
+    if (-not (Test-AdapterExists -Path $Path)) { return $true }
+    try {
+        $item = Get-Item -LiteralPath $Path -Force -ErrorAction Stop
+        if (($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
+            $target = @($item.Target)[0]
+            if (-not $target) { return $false }
+            $targetFull = [System.IO.Path]::GetFullPath([string]$target)
+            $sourceFull = [System.IO.Path]::GetFullPath($SourceDir)
+            return $targetFull.StartsWith($sourceFull, [System.StringComparison]::OrdinalIgnoreCase)
+        }
+        $leaf = Split-Path $Path -Leaf
+        $srcSkill = Join-Path (Join-Path $SourceDir $leaf) 'SKILL.md'
+        $dstSkill = Join-Path $Path 'SKILL.md'
+        if ((Test-Path -LiteralPath $srcSkill) -and (Test-Path -LiteralPath $dstSkill)) {
+            return ((Get-Sha $srcSkill) -eq (Get-Sha $dstSkill))
+        }
+    } catch { return $false }
+    return $false
+}
 function Sync-AdapterSkill {
     param([string]$Skill, [string]$SourceDir, [string]$DestDir)
     $src = Join-Path $SourceDir $Skill
     if (-not (Test-Path -LiteralPath $src)) { return 'none' }
     New-Item -ItemType Directory -Force -Path $DestDir | Out-Null
     $dst = Join-Path $DestDir $Skill
-    if (Test-AdapterExists -Path $dst) { Remove-AdapterPath -Path $dst | Out-Null }
+    if (Test-AdapterExists -Path $dst) {
+        if (-not (Test-AdapterOwned -Path $dst -SourceDir $SourceDir)) {
+            Write-Host ("  AVISO adaptador ajeno conservado: {0}" -f $dst) -ForegroundColor Yellow
+            return 'skip'
+        }
+        Remove-AdapterPath -Path $dst | Out-Null
+    }
     return (New-AdapterLink -Src $src -Dst $dst)
 }
 
@@ -336,14 +351,16 @@ function Sync-AdapterSkills {
     param([string]$SourceDir, [string]$DestDir, [string[]]$Declared)
     $declared = @(@($Declared) | Where-Object { $_ } | Select-Object -Unique)
     New-Item -ItemType Directory -Force -Path $DestDir | Out-Null
-    $valid = @(Get-SkillNames)
     $children = @(Get-ChildItem -LiteralPath $DestDir -Force -ErrorAction SilentlyContinue |
         Where-Object { $_.PSIsContainer -or $_.LinkType })
     foreach ($d in $children) {
         if ($null -eq $d) { continue }
-        if ($valid -contains $d.Name -and $declared -notcontains $d.Name) {
-            Remove-AdapterPath -Path $d.FullName | Out-Null
+        if ($declared -contains $d.Name) { continue }
+        if (-not (Test-AdapterOwned -Path $d.FullName -SourceDir $SourceDir)) {
+            Write-Host ("  AVISO adaptador ajeno conservado: {0}" -f $d.FullName) -ForegroundColor Yellow
+            continue
         }
+        Remove-AdapterPath -Path $d.FullName | Out-Null
     }
     $kinds = @()
     foreach ($s in $declared) {
@@ -561,6 +578,8 @@ function Install-Project {
     param([string]$Path, [string[]]$SkillList)
 
     if (-not (Test-Path -LiteralPath $Path)) { Fail "No existe la ruta: $Path" }
+    # Ruta absoluta: las APIs .NET de escritura no siguen la ubicacion de PowerShell.
+    $Path = (Resolve-Path -LiteralPath $Path).Path
     $SkillList = @((@($CoreSkills) + @($SkillList)) | Where-Object { $_ } | Select-Object -Unique)
     Assert-Skills -SkillList $SkillList
     Assert-Target -Value $Target
@@ -586,7 +605,7 @@ function Install-Project {
         Write-Host "Plan (no se escribe nada):" -ForegroundColor Yellow
         Write-Host ("  crear {0}/AGENTS.md y {0}/VERSION" -f $PayloadDir)
         foreach ($s in $SkillList) { Write-Host ("  copiar {0}/skills/{1}" -f $PayloadDir, $s) }
-        if ($Update) {
+        if ($Update -or $Force) {
             $existingSkills = @(Get-ChildItem -LiteralPath (Join-Path $payload 'skills') -Directory -ErrorAction SilentlyContinue |
                 Select-Object -ExpandProperty Name)
             foreach ($s in $existingSkills) {
@@ -612,7 +631,8 @@ function Install-Project {
 
     $skillsDst = Join-Path $payload 'skills'
     New-Item -ItemType Directory -Force -Path $skillsDst | Out-Null
-    if ($Update) {
+    if ($Update -or $Force) {
+        # -Force sobre una instalacion existente debe dejar el mismo conjunto que -Update.
         foreach ($dir in @(Get-ChildItem -LiteralPath $skillsDst -Directory)) {
             if (@($SkillList) -notcontains $dir.Name) {
                 Remove-Item -LiteralPath $dir.FullName -Recurse -Force
@@ -794,6 +814,8 @@ function Install-Project {
 
 function Install-Workspace {
     param([string]$Path)
+    if (-not (Test-Path -LiteralPath $Path)) { Fail "No existe la ruta: $Path" }
+    $Path = (Resolve-Path -LiteralPath $Path).Path
     $backupDir = New-BackupDir -Path $Path
     $agents = Join-Path $Path 'AGENTS.md'
     $dev = Join-Path $Path 'DEVELOPMENT.md'
@@ -825,6 +847,8 @@ function Install-Workspace {
 
 function Remove-Project {
     param([string]$Path)
+    if (-not (Test-Path -LiteralPath $Path)) { Fail "No existe la ruta: $Path" }
+    $Path = (Resolve-Path -LiteralPath $Path).Path
     $payload = Join-Path $Path $PayloadDir
     $manifestPath = Join-Path $Path $ManifestName
     if (-not (Test-Path -LiteralPath $payload)) { Fail "No hay instalacion en $Path" }
@@ -865,60 +889,36 @@ function Remove-Project {
 
     $cfgPath = Join-Path $Path 'opencode.json'
     if (Test-Path -LiteralPath $cfgPath) {
-        $created = ($m -ne $null -and $m.PSObject.Properties['targetFileCreated'] -and $m.targetFileCreated)
-        if ($created) {
-            try { $cfg = [System.IO.File]::ReadAllText($cfgPath) | ConvertFrom-Json } catch { $cfg = $null }
-            $userModified = $false
-            if ($cfg -ne $null) {
-                if ($cfg.PSObject.Properties['model'] -or $cfg.PSObject.Properties['provider'] -or $cfg.PSObject.Properties['theme'] -or $cfg.PSObject.Properties['mcp']) { $userModified = $true }
-                if ($cfg.PSObject.Properties['permissions'] -and $m -ne $null -and $m.PSObject.Properties['targetPermissionsAdded'] -and $m.targetPermissionsAdded) {
-                    try {
-                        $tpl = [System.IO.File]::ReadAllText((Join-Path $Root 'templates/targets/opencode.json')) | ConvertFrom-Json
-                        if (($cfg.permissions | ConvertTo-Json -Depth 10 -Compress) -ne ($tpl.permissions | ConvertTo-Json -Depth 10 -Compress)) { $userModified = $true }
-                    } catch { $userModified = $true }
-                } elseif ($cfg.PSObject.Properties['permissions']) { $userModified = $true }
+        # Nunca se borra un opencode.json con contenido: se respalda y solo se quitan las entradas propias.
+        Backup-File -Path $cfgPath -BackupDir $backupDir
+        $cfg = $null
+        try { $cfg = [System.IO.File]::ReadAllText($cfgPath) | ConvertFrom-Json } catch { $cfg = $null }
+        if ($cfg -eq $null) {
+            Write-Host "  opencode.json ilegible o no es JSON; se conserva" -ForegroundColor Yellow
+        } else {
+            foreach ($key in @('instructions', 'skills')) {
+                if ($cfg.PSObject.Properties[$key]) {
+                    $remaining = @(@($cfg.$key) | Where-Object { $_ -ne ".baseline/AGENTS.md" -and $_ -ne '.baseline/skills' })
+                    if ($remaining.Count -eq 0) { $cfg.PSObject.Properties.Remove($key) } else { $cfg.$key = $remaining }
+                }
             }
-            if ($userModified) {
-                Write-Host "  opencode.json fue modificado por el usuario; no se borra, se limpian solo entradas de agent-baseline" -ForegroundColor Yellow
-                $cfg = [System.IO.File]::ReadAllText($cfgPath) | ConvertFrom-Json
-                foreach ($key in @('instructions', 'skills')) {
-                    if ($cfg.PSObject.Properties[$key]) {
-                        $cfg.$key = @(@($cfg.$key) | Where-Object { $_ -ne ".baseline/AGENTS.md" -and $_ -ne '.baseline/skills' })
+            if ($m -ne $null -and $m.PSObject.Properties['targetPermissionsAdded'] -and $m.targetPermissionsAdded -and $cfg.PSObject.Properties['permissions']) {
+                try {
+                    $tpl = [System.IO.File]::ReadAllText((Join-Path $Root 'templates/targets/opencode.json')) | ConvertFrom-Json
+                    if (($cfg.permissions | ConvertTo-Json -Depth 10 -Compress) -eq ($tpl.permissions | ConvertTo-Json -Depth 10 -Compress)) {
+                        $cfg.PSObject.Properties.Remove('permissions')
                     }
-                }
-                if ($m -ne $null -and $m.PSObject.Properties['targetPermissionsAdded'] -and $m.targetPermissionsAdded -and $cfg.PSObject.Properties['permissions']) {
-                    try {
-                        $tpl = [System.IO.File]::ReadAllText((Join-Path $Root 'templates/targets/opencode.json')) | ConvertFrom-Json
-                        if (($cfg.permissions | ConvertTo-Json -Depth 10 -Compress) -eq ($tpl.permissions | ConvertTo-Json -Depth 10 -Compress)) {
-                            $cfg.PSObject.Properties.Remove('permissions')
-                        }
-                    } catch {}
-                }
+                } catch {}
+            }
+            $created = ($m -ne $null -and $m.PSObject.Properties['targetFileCreated'] -and $m.targetFileCreated)
+            $ownLeft = @($cfg.PSObject.Properties | Where-Object { $_.Name -ne '$schema' })
+            if ($created -and $ownLeft.Count -eq 0) {
+                Remove-Item -LiteralPath $cfgPath -Force
+                Write-Host "  opencode.json eliminado (lo creo el instalador y quedo vacio)"
+            } else {
                 Write-Utf8 $cfgPath ($cfg | ConvertTo-Json -Depth 10)
                 Write-Host "  entradas quitadas de opencode.json"
-            } else {
-                Remove-Item -LiteralPath $cfgPath -Force
-                Write-Host "  opencode.json eliminado (lo creo el instalador)"
             }
-        } else {
-            try { $cfg = [System.IO.File]::ReadAllText($cfgPath) | ConvertFrom-Json } catch { $cfg = $null }
-            if ($cfg -ne $null) {
-                foreach ($key in @('instructions', 'skills')) {
-                    if ($cfg.PSObject.Properties[$key]) {
-                        $cfg.$key = @(@($cfg.$key) | Where-Object { $_ -ne ".baseline/AGENTS.md" -and $_ -ne '.baseline/skills' })
-                    }
-                }
-                if ($m -ne $null -and $m.PSObject.Properties['targetPermissionsAdded'] -and $m.targetPermissionsAdded -and $cfg.PSObject.Properties['permissions']) {
-                    try {
-                        $tpl = [System.IO.File]::ReadAllText((Join-Path $Root 'templates/targets/opencode.json')) | ConvertFrom-Json
-                        if (($cfg.permissions | ConvertTo-Json -Depth 10 -Compress) -eq ($tpl.permissions | ConvertTo-Json -Depth 10 -Compress)) {
-                            $cfg.PSObject.Properties.Remove('permissions')
-                        }
-                    } catch {}
-                }
-                Write-Utf8 $cfgPath ($cfg | ConvertTo-Json -Depth 10)
-            }
-            Write-Host "  entradas quitadas de opencode.json"
         }
     }
 
@@ -971,6 +971,8 @@ function Test-DoctorPointer {
 
 function Test-Doctor {
     param([string]$Path)
+    if (-not (Test-Path -LiteralPath $Path)) { Fail "No existe la ruta: $Path" }
+    $Path = (Resolve-Path -LiteralPath $Path).Path
     $manifestPath = Join-Path $Path $ManifestName
     if (-not (Test-Path -LiteralPath $manifestPath)) {
         Fail ("No hay manifiesto en {0}. Instala primero: `"{1}`" -Mode project -Project `"{0}`" -Skills <lista>" -f $Path, $PSCommandPath)
