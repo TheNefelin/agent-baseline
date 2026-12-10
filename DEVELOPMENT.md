@@ -103,4 +103,4 @@ Fuente única `.baseline/skills/`; enlaces en `.agents/skills/` (y `.clinerules/
 
 1. `fleet status`/`fleet update` para >10 proyectos con `track`/`pin`/`window` y `-Canary`.
 2. Revisar profundidad de `aws`, `azure` y `oci`.
-3. Verificar en runtime `opencode.json` y adaptadores.
+3. Verificar en real: `opencode.json`/adaptadores por cliente, workspace multi-proyecto, global con `$HOME`, `-CheckUpdate` remoto y Linux/macOS.
