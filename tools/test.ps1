@@ -396,6 +396,17 @@ try {
         if (-not (Test-Path -LiteralPath (Join-Path $foreign 'ajeno.txt'))) { throw "Piso el adaptador ajeno" }
     }
 
+    Test-Case "Las plantillas del catalogo son validas" {
+        $tplDir = Join-Path $Root 'templates'
+        $md = @(Get-ChildItem -LiteralPath $tplDir -Filter *.md -File)
+        if ($md.Count -eq 0) { throw "No hay plantillas markdown" }
+        foreach ($f in $md) {
+            if ([string]::IsNullOrWhiteSpace([System.IO.File]::ReadAllText($f.FullName))) { throw ("Plantilla vacia: {0}" -f $f.Name) }
+        }
+        $cfg = [System.IO.File]::ReadAllText((Join-Path $tplDir 'targets/opencode.json')) | ConvertFrom-Json
+        if (-not $cfg.PSObject.Properties['instructions'] -or -not $cfg.PSObject.Properties['skills']) { throw "opencode.json sin instructions/skills" }
+    }
+
     Test-Case "Workspace: instala bloque, manifiesto y DEVELOPMENT.md" {
         $ws = Join-Path $temp 'ws1'
         New-Item -ItemType Directory -Force -Path $ws | Out-Null

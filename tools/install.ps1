@@ -77,6 +77,14 @@ function Fail { param([string]$Message) Write-Host $Message -ForegroundColor Red
 function Write-Utf8 { param([string]$Path, [string]$Text) [System.IO.File]::WriteAllText($Path, $Text, $Utf8) }
 function Get-Sha { param([string]$Path) (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash }
 
+function Get-Template {
+    param([string]$RelPath)
+    $full = Join-Path $Root $RelPath
+    if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { Fail "Falta la plantilla: $RelPath" }
+    if ([string]::IsNullOrWhiteSpace([System.IO.File]::ReadAllText($full))) { Fail "La plantilla esta vacia: $RelPath" }
+    return $full
+}
+
 function Get-RemoteVersion {
     param([string]$Source)
     if (Test-Path -LiteralPath $Source -PathType Leaf) {
@@ -567,7 +575,8 @@ function Merge-OpenCode {
             return 'omitido (json invalido)'
         }
     } else {
-        try { $cfg = [System.IO.File]::ReadAllText($templatePath) | ConvertFrom-Json } catch { $cfg = [PSCustomObject]@{} }
+        $templatePath = Get-Template 'templates/targets/opencode.json'
+        try { $cfg = [System.IO.File]::ReadAllText($templatePath) | ConvertFrom-Json } catch { Fail "Plantilla opencode.json invalida: $templatePath" }
         Write-Utf8 $cfgPath ($cfg | ConvertTo-Json -Depth 10)
         return 'creado'
     }
@@ -698,10 +707,8 @@ function Install-Project {
     Write-Utf8 $rootAgents (Merge-Pointer -Existing $existingPointer -SkillList $SkillList)
     $sessionFile = Join-Path (Join-Path $Path $PayloadDir) 'session.md'
     if (-not (Test-Path -LiteralPath $sessionFile)) {
-        $tplSession = Join-Path $Root 'templates/session.md'
-        if (Test-Path -LiteralPath $tplSession) {
-            try { Copy-Item -LiteralPath $tplSession -Destination $sessionFile -Force } catch {}
-        }
+        $tplSession = Get-Template 'templates/session.md'
+        Copy-Item -LiteralPath $tplSession -Destination $sessionFile -Force
     }
 
     $targetState = 'none'
@@ -843,7 +850,7 @@ function Install-Project {
 }
 
 function Get-WorkspaceAgentsBlock {
-    $tpl = [System.IO.File]::ReadAllText((Join-Path $Root 'templates/AGENTS-workspace.md'))
+    $tpl = [System.IO.File]::ReadAllText((Get-Template 'templates/AGENTS-workspace.md'))
     $lines = @($tpl -split "`r?`n")
     if ($lines.Count -gt 0 -and $lines[0].Trim() -match '^#\s+AGENTS\.md') {
         $tpl = (@($lines | Select-Object -Skip 1) -join "`n")
@@ -932,7 +939,7 @@ function Install-Workspace {
     if (Test-Path -LiteralPath $dev) {
         Write-Host "  DEVELOPMENT.md existente: se conserva sin cambios (es memoria)." -ForegroundColor Cyan
     } else {
-        Copy-Item -LiteralPath (Join-Path $Root 'templates/DEVELOPMENT-workspace.md') -Destination $dev -Force
+        Copy-Item -LiteralPath (Get-Template 'templates/DEVELOPMENT-workspace.md') -Destination $dev -Force
         $devCreated = $true
     }
 

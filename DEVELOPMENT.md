@@ -89,11 +89,11 @@ Fuente única `.baseline/skills/`; enlaces en `.agents/skills/` (y `.clinerules/
 - `budget.ps1`: tokens por skill y por description.
 - `memory.ps1`: rutas del mapa que no existen.
 - `sync.ps1`: deriva de las copias espejo.
-- `test.ps1`: tests de integración del instalador (36 casos).
+- `test.ps1`: tests de integración del instalador (37 casos).
 
 ## Estado verificado
 
-- `tools/verify.ps1` en verde: check, budget, memory, sync y 36/36 casos del instalador.
+- `tools/verify.ps1` en verde: check, budget, memory, sync y 37/37 casos del instalador.
 - **Sin verificar**: carga real de `opencode.json`, punteros y adaptadores por sus clientes; `-Workspace` en un workspace real; ejecución nativa en Linux/macOS.
 
 ## Pendientes
@@ -107,5 +107,3 @@ Fuente única `.baseline/skills/`; enlaces en `.agents/skills/` (y `.clinerules/
 7. Evaluar `harness-freshness`.
 8. Verificar en runtime `opencode.json` y adaptadores.
 9. Multi-target (`-Target` como lista).
-10. Validar plantillas antes de copiarlas.
-11. Verificar skills citadas en `AGENTS.md`.

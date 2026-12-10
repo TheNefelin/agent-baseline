@@ -16,7 +16,7 @@ description: "Docker y Compose: Dockerfile, .dockerignore, compose, imagen, buil
 
 Docker **construye y corre** contenedores; Kubernetes los **orquesta** y Actions los **ejecuta** en el pipeline.
 
-> **Frescura (verificado 2026-10-14):** usar **Docker Compose v2** (`docker compose`); el binario `docker-compose` v1 está descontinuado. Para .NET, **.NET 8 (LTS) termina soporte el 2026-11-10** y **.NET 9 (STS) el 2026-05-12**: en proyectos nuevos usa **.NET 10 (LTS)**.
+> **Frescura (verificado 2026-12-10):** usar **Docker Compose v2** (`docker compose`); el binario `docker-compose` v1 está descontinuado. Para .NET, **.NET 8 y .NET 9 terminaron soporte el 2026-11-10**: en proyectos nuevos usa **.NET 10 (LTS)** o **.NET 11 (STS)**. Fuente .NET: dotnet.microsoft.com/platform/support/policy/dotnet-core.
 
 ## Decisiones y convenciones
 
