@@ -32,7 +32,7 @@
 ## 5. Subtítulos
 
 - `Workspace → Subtitle` → `+` para crear pista de subtítulos.
-- Generar automáticamente: `Subtitle → Auto Caption` (DaVinci 19+). Revisar y corregir siempre.
+- Generar automáticamente: `Subtitle → Auto Caption` (DaVinci 21+). Revisar y corregir siempre.
 - Estilo: fuente legible (Inter, Roboto, Montserrat), tamaño 40-60 px, outline negro, fondo semitransparente para shorts.
 - Posición: centro inferior para horizontal; centro para vertical (shorts).
 
@@ -55,7 +55,7 @@
 ## Limitaciones de la versión Free
 
 - Sin render en 4K/8K (máx. 3840×2160 en algunas configs, pero limitado).
-- Sin efectos de IA (Magic Mask, Voice Isolation avanzado) en la versión Free de v18; en v19 algunos se incluyen.
+- Sin efectos de IA (Magic Mask, Voice Isolation avanzado) en la versión Free de v21; en v21 algunos se incluyen.
 - Sin colaboración multiusuario.
 - Sin exportación a YouTube/Vimeo directa desde Resolve.
 

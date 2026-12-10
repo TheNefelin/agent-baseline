@@ -33,7 +33,7 @@ async guardar(): Promise<void> {
     if (!(err instanceof HttpErrorResponse)) {
       this.errorService.show(this.describeError(err));
     }
-    // HTTP: el interceptor ya mostró el toast
+    // HTTP: el interceptor ya mostró el error (modal)
   } finally {
     this.isSaving.set(false);
   }

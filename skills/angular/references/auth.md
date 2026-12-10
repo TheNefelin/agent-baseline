@@ -112,7 +112,7 @@ async guardar(): Promise<void> {
     if (!(err instanceof HttpErrorResponse)) {
       this.errorService.show(this.describeError(err));
     }
-    // HTTP: el interceptor ya mostro el toast
+    // HTTP: el interceptor ya mostró el error (modal)
   } finally {
     this.isSaving.set(false);
   }
@@ -352,7 +352,7 @@ src/server/
 
 - Cada carpeta tiene **una** responsabilidad. `http/` y `services/` son funciones puras, testeables sin Express.
 - `env.ts` se importa **primero** en `server.ts` (deja `process.env` listo). Hay dos variantes y hay que elegir una: (a) `process.loadEnvFile()` si **el entorno del sistema manda**; (b) parseo manual + `process.env[k]=v` si el `.env` del proyecto **manda** (evita que una variable stale del sistema oculte la config). No las mezcles.
-- `config.ts` **no lee `process.env` al importar**: el build SSR extrae rutas y falla si las variables no están. Usa un `Proxy` lazy que evalúa `required()` en cada acceso, y `required()` **no lanzante** (devuelve `''`); la validación real ocurre en el request y responde 500 con "Falta configurar API_URL y API_KEY".
+- `config.ts` **no lee `process.env` al importar**: el build SSR extrae rutas y falla si las variables no están. Usa un `Proxy` lazy que evalúa `required()` en cada acceso; `required()` **lanza** si falta la variable, y el request lo captura para responder 500 con un mensaje claro ("Falta configurar API_URL y API_KEY").
 - El prefijo `/ssr-api` viene de `environment.apiUrl` (fuente única, no hardcodeado).
 
 ### Proxy partido por dominio

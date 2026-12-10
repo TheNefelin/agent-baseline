@@ -63,4 +63,4 @@ sudo netfilter-persistent save
 - SSH solo con llaves (viene así por defecto); instalar **fail2ban**.
 - Cerrar el puerto de la app al mundo si se usa proxy inverso (Caddy/Nginx en la misma VM con certificados automáticos).
 - La base de datos **nunca** debe exponerse públicamente: no agregar `ports` a ese servicio en el compose.
-- El **Load Balancer flexible** de 0 Mbps es gratuito, pero para un solo sitio basta un proxy inverso local y apuntar el registro DNS `A` a la IP de la VM.
+- El **Load Balancer flexible** incluye 10 Mbps en Always Free (ver `always-free.md`), pero para un solo sitio basta un proxy inverso local y apuntar el registro DNS `A` a la IP de la VM.

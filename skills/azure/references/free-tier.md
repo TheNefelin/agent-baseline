@@ -40,7 +40,7 @@
 | **App Service** | Hasta 10 apps web, móviles o de API, 1 GB, 1 h/día (F1) |
 | **Azure Kubernetes Service (AKS)** | Gestión del clúster gratis (se pagan los nodos) |
 | **API Management** | Consumo: 1 M de llamadas |
-| **Entra ID B2C** | 50.000 MAU |
+| **Entra External ID** (reemplaza a B2C) | MAU gratis a verificar |
 | **Azure Functions** | 1 M de ejecuciones + 400.000 GB-s |
 | **Service Fabric** | Clúster gratis |
 | **Azure Migrate / Update Manager / Arc** | Gratis |

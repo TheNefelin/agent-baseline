@@ -8,6 +8,17 @@ Criterio de versión:
 - **Minor**: skill nueva o ampliada.
 - **Patch**: correcciones de texto, frescura, typos.
 
+## [0.7.3] - 2026-12-10
+
+### Corregido
+- `oci/references/consola.md`: el Load Balancer Always Free incluye 10 Mbps (una sola fuente con `always-free.md`).
+- `azure/references/free-tier.md`: B2C (ya no se vende) → Entra External ID con MAU a verificar.
+- `podcast-video/references/davinci-flujo.md`: versiones alineadas con DaVinci 21.2 declarada en la skill.
+
+- `angular/references/auth.md`: una sola conducta para `required()` (lanza y el request responde 500 con mensaje); comentario de error alineado con el modal de `ErrorService`.
+- `angular/references/feedback.md`: comentario "toast" → "error (modal)".
+- `dotnet/SKILL.md`: ejemplo genérico `<Tests>.csproj` y afirmación de `dotnet test` acotada a "según tu SDK".
+
 ## [0.7.1] - 2026-12-10
 
 ### Corregido
