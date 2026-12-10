@@ -12,8 +12,8 @@
 
 | Área / tema | Dónde mirar | Cuándo leerlo |
 |---|---|---|
-| [p. ej. API] | [archivo o sección] | [al tocar endpoints, contratos…] |
-| [p. ej. BD] | [archivo o sección] | [al cambiar esquema, consultas…] |
+| [p. ej. API] | `ruta/al/archivo` | [al tocar endpoints, contratos…] |
+| [p. ej. BD] | `ruta/al/archivo` | [al cambiar esquema, consultas…] |
 
 ## Arquitectura
 

@@ -8,6 +8,17 @@ Criterio de versión:
 - **Minor**: skill nueva o ampliada.
 - **Patch**: correcciones de texto, frescura, typos.
 
+## [0.6.4] - 2026-12-10
+
+### Corregido
+- `install.ps1`: `-ListSkills` vuelve a mostrar descripciones (regex de frontmatter multilínea).
+- `install.ps1`: `session.md` queda fuera del manifiesto y del chequeo de extras de `-Doctor` (es memoria editable).
+- `install.ps1`: `-Doctor` valida las skills del puntero solo dentro del bloque marcado, no en el texto del usuario.
+- `install.ps1`: `.gitignore` se respalda antes de tocarlo y conserva su codificación original.
+- `install.ps1`: avisa cuando `opencode.json` ya trae `permissions` distintas y no se fusionan las reglas de agent-baseline.
+- `templates/DEVELOPMENT.md`: las filas del mapa usan backticks para que `memory.ps1` las valide.
+- CI: nuevo job en `windows-latest` con Windows PowerShell 5.1 (`shell: powershell`).
+
 ## [0.6.3] - 2026-12-10
 
 ### Corregido

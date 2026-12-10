@@ -35,3 +35,11 @@ jobs:
           ./tools/install.ps1 -Project $t -Update
           ./tools/install.ps1 -Project $t -Uninstall
           if (Test-Path (Join-Path $t '.baseline')) { throw 'quedo .baseline' }
+
+  catalogo-ps51:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verificar catalogo con Windows PowerShell 5.1
+        shell: powershell
+        run: ./tools/verify.ps1

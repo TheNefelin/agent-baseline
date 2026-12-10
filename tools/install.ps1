@@ -98,7 +98,7 @@ function Show-Skills {
         $desc = ''
         if (Test-Path -LiteralPath $sf) {
             $text = [System.IO.File]::ReadAllText($sf, [System.Text.Encoding]::UTF8)
-            if ($text -match 'description:\s*(.+)$' -and $text -match '(?s)^---\n.*?^---') {
+            if ($text -match '(?m)^description:\s*(.+)$' -and $text -match '(?ms)^---\n.*?^---') {
                 $m = [regex]::Match($text, '(?m)^description:\s*(.+)$')
                 if ($m.Success) { $desc = $m.Groups[1].Value.Trim().Trim('"').Trim("'") }
             }
@@ -390,21 +390,39 @@ function Remove-AdapterSkills {
     }
 }
 
+function Get-FileTextEncoding {
+    param([string]$Path)
+    $enc = New-Object System.Text.UTF8Encoding($false)
+    if (-not (Test-Path -LiteralPath $Path)) { return $enc }
+    $bytes = [System.IO.File]::ReadAllBytes($Path)
+    if ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) { return (New-Object System.Text.UTF8Encoding($true)) }
+    if ($bytes.Length -ge 2 -and $bytes[0] -eq 0xFF -and $bytes[1] -eq 0xFE) { return (New-Object System.Text.UnicodeEncoding($false, $true)) }
+    try { $null = (New-Object System.Text.UTF8Encoding($false, $true)).GetString($bytes) } catch { return [System.Text.Encoding]::Default }
+    return $enc
+}
+
+function Write-TextPreservingEncoding {
+    param([string]$Path, [string]$Text)
+    $enc = Get-FileTextEncoding -Path $Path
+    [System.IO.File]::WriteAllText($Path, $Text, $enc)
+}
+
 function Add-GitIgnoreEntry {
     param([string]$Path, [string]$BackupDir = '')
     $gitignore = Join-Path $Path '.gitignore'
     $entry = '.baseline-backup/'
     $header = '# agent-baseline: respaldos de instalacion'
     if (Test-Path -LiteralPath $gitignore) {
-        $text = [System.IO.File]::ReadAllText($gitignore)
+        $enc = Get-FileTextEncoding -Path $gitignore
+        $text = [System.IO.File]::ReadAllText($gitignore, $enc)
         $lines = @($text -split "`r?`n")
         if (@($lines | Where-Object { $_.Trim() -eq $entry }).Count -gt 0) { return $false }
         if ($BackupDir) { Backup-File -Path $gitignore -BackupDir $BackupDir }
         if ([string]::IsNullOrEmpty($text)) {
-            Write-Utf8 $gitignore ("$header`n$entry`n")
+            Write-TextPreservingEncoding -Path $gitignore -Text ("$header`n$entry`n")
         } else {
             $add = if ($text.EndsWith("`n")) { '' } else { "`n" }
-            Write-Utf8 $gitignore ($text + $add + "`n" + $header + "`n" + $entry + "`n")
+            Write-TextPreservingEncoding -Path $gitignore -Text ($text + $add + "`n" + $header + "`n" + $entry + "`n")
         }
     } else {
         Write-Utf8 $gitignore ("$header`n$entry`n")
@@ -413,19 +431,22 @@ function Add-GitIgnoreEntry {
 }
 
 function Add-GitIgnoreAdapters {
-    param([string]$Path)
+    param([string]$Path, [string]$BackupDir = '')
     $gitignore = Join-Path $Path '.gitignore'
     $entries = @('.agents/skills/', '.clinerules/', '.claude/skills/', '.kilocode/')
     $header = '# agent-baseline: adaptadores de descubrimiento (generados)'
-    $text = if (Test-Path -LiteralPath $gitignore) { [System.IO.File]::ReadAllText($gitignore) } else { '' }
+    $exists = Test-Path -LiteralPath $gitignore
+    $enc = Get-FileTextEncoding -Path $gitignore
+    $text = if ($exists) { [System.IO.File]::ReadAllText($gitignore, $enc) } else { '' }
     $missing = @($entries | Where-Object { $text -notmatch [regex]::Escape($_) })
     if ($missing.Count -eq 0) { return $false }
+    if ($exists -and $BackupDir) { Backup-File -Path $gitignore -BackupDir $BackupDir }
     $block = $header + "`n" + ($missing -join "`n") + "`n"
     if ([string]::IsNullOrEmpty($text)) {
-        Write-Utf8 $gitignore $block
+        Write-TextPreservingEncoding -Path $gitignore -Text $block
     } else {
         $add = if ($text.EndsWith("`n")) { '' } else { "`n" }
-        Write-Utf8 $gitignore ($text + $add + "`n" + $block)
+        Write-TextPreservingEncoding -Path $gitignore -Text ($text + $add + "`n" + $block)
     }
     return $true
 }
@@ -568,6 +589,13 @@ function Merge-OpenCode {
             $tpl = [System.IO.File]::ReadAllText($templatePath) | ConvertFrom-Json
             $cfg | Add-Member -NotePropertyName 'permissions' -NotePropertyValue $tpl.permissions
             $changed = $true
+        } catch {}
+    } else {
+        try {
+            $tpl = [System.IO.File]::ReadAllText($templatePath) | ConvertFrom-Json
+            if (($cfg.permissions | ConvertTo-Json -Depth 10 -Compress) -ne ($tpl.permissions | ConvertTo-Json -Depth 10 -Compress)) {
+                Write-Host "AVISO  opencode.json ya tenia permissions distintas; no se fusionaron las reglas de agent-baseline (revisa .env y git)." -ForegroundColor Yellow
+            }
         } catch {}
     }
     if ($changed) { Write-Utf8 $cfgPath ($cfg | ConvertTo-Json -Depth 10); return 'fusionado' }
@@ -779,12 +807,14 @@ function Install-Project {
     if (Add-GitIgnoreEntry -Path $Path -BackupDir $backupDir) {
         Write-Host ("  {0}: .baseline-backup/ agregado" -f '.gitignore')
     }
-    if (Add-GitIgnoreAdapters -Path $Path) {
+    if (Add-GitIgnoreAdapters -Path $Path -BackupDir $backupDir) {
         Write-Host ("  {0}: adaptadores de descubrimiento agregados" -f '.gitignore')
     }
 
     $files = [ordered]@{}
-    foreach ($f in @(Get-ChildItem -LiteralPath $payload -Recurse -File | Sort-Object FullName)) {
+    # session.md es memoria editable por el usuario: no se hashea ni se borra con -Uninstall.
+    $sessionPath = Join-Path $payload 'session.md'
+    foreach ($f in @(Get-ChildItem -LiteralPath $payload -Recurse -File | Where-Object { $_.FullName -ne $sessionPath } | Sort-Object FullName)) {
         $rel = '.baseline/' + (($f.FullName.Substring($payload.Length + 1)) -replace '\\', '/')
         $files[$rel] = Get-Sha $f.FullName
     }
@@ -957,7 +987,10 @@ function Test-DoctorPointer {
         Write-Host ("FALLO  AGENTS.md tiene {0} bloques de agent-baseline; debe tener 1: corre -Update" -f $starts) -ForegroundColor Red
         return $false
     }
-    $declared = @(Get-PointerSkills -Text $text)
+    # Solo el bloque marcado es del instalador; el resto del archivo es del usuario.
+    $blockMatch = [regex]::Match($text, '(?s)<!-- agent-baseline:start -->(.*?)<!-- agent-baseline:end -->')
+    $pointerText = if ($blockMatch.Success) { $blockMatch.Groups[1].Value } else { '' }
+    $declared = @(Get-PointerSkills -Text $pointerText)
     if (-not (Test-SameSkillSet -Declared $declared -Expected $Expected)) {
         $declaredText = (@($declared) -join ', ')
         $expectedText = (@($Expected) -join ', ')
@@ -1003,7 +1036,8 @@ function Test-Doctor {
     $incomplete = @()
     if ($manifestFiles -notcontains '.baseline/VERSION') { $incomplete += 'falta .baseline/VERSION' }
     if (Test-Path -LiteralPath $payload) {
-        $actualFiles = @(Get-ChildItem -LiteralPath $payload -Recurse -File |
+        $sessionPath = Join-Path $payload 'session.md'
+        $actualFiles = @(Get-ChildItem -LiteralPath $payload -Recurse -File | Where-Object { $_.FullName -ne $sessionPath } |
             ForEach-Object { '.baseline/' + ($_.FullName.Substring($payload.Length + 1) -replace '\\', '/') })
         $extraFiles = @($actualFiles | Where-Object { $manifestFiles -notcontains $_ -and $_ -ne '.baseline/VERSION' })
         if ($extraFiles.Count -gt 0) {
