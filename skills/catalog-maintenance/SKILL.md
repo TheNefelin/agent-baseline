@@ -50,6 +50,16 @@ description: "Crecer el catálogo: crear o editar una skill, description, refere
 - Si cambia el vocabulario, correr `check.ps1`: recalcula el solapamiento Jaccard contra las demás y ejecuta los casos de eval.
 - Dos skills que compiten por el mismo pedido se resuelven con negativos explícitos, no acortando.
 
+## Revalidar frescura
+
+Un marcador vigente por fecha puede estar equivocado por contenido: `check.ps1` solo mide antigüedad.
+
+1. Lee el bloque `Frescura`: fecha, ámbito y fuente.
+2. Abre **solo** esas fuentes oficiales (no blogs ni memoria del modelo).
+3. Contrasta cada afirmación del ámbito (versión, límite, fecha de soporte). Lo que no puedas verificar, déjalo y dilo; no lo cambies.
+4. Corrige lo contradicho y actualiza la fecha **solo** si revalidaste el ámbito completo; si fue parcial, acota el ámbito.
+5. Registra el cambio en `CHANGELOG.md`.
+
 ## Verificación y qué significa cada fallo
 
 | Fallo | Causa | Arreglo |

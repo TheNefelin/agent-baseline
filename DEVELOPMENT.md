@@ -17,6 +17,7 @@ Reglas de operación (`AGENTS.md`) y catálogo de skills: cuerpo corto + referen
 | Presupuesto de tokens | `tools/budget.ps1` | al agregar líneas o skills |
 | Memoria sin rutas muertas | `tools/memory.ps1` | al editar este archivo |
 | Plantillas de proyecto | `templates/` | al iniciar un proyecto nuevo |
+| Contribuir al catálogo | `CONTRIBUTING.md` | al proponer una skill o tocar tools/ |
 
 ## Convenciones
 
@@ -98,12 +99,9 @@ Fuente única `.baseline/skills/`; enlaces en `.agents/skills/` (y `.clinerules/
 
 ## Pendientes
 
-1. `fastapi/references/auth.md`: rotación de refresh, reuso, revocación, cookies, bloqueo y tests.
-2. Modo global versionado con manifiesto por proyecto.
-3. `fleet status`/`fleet update` para >10 proyectos con `track`/`pin`/`window` y `-Canary`.
-4. `CONTRIBUTING.md` con criterios para skills.
-5. `ui-ux-mockup`: evaluar dividir su cuerpo largo.
-6. Revisar profundidad de `aws`, `azure` y `oci`.
-7. Evaluar `harness-freshness`.
-8. Verificar en runtime `opencode.json` y adaptadores.
-9. Multi-target (`-Target` como lista).
+1. Modo global versionado con manifiesto por proyecto.
+2. `fleet status`/`fleet update` para >10 proyectos con `track`/`pin`/`window` y `-Canary`.
+3. `ui-ux-mockup`: evaluar dividir su cuerpo largo.
+4. Revisar profundidad de `aws`, `azure` y `oci`.
+5. Verificar en runtime `opencode.json` y adaptadores.
+6. Multi-target (`-Target` como lista).

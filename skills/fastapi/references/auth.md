@@ -318,3 +318,148 @@ def get_user_id(user: dict = Depends(require_user)) -> UUID:
 Patrón `upsert` en el repository (no falla por PK duplicada): si la fila existe se actualiza, si no se crea.
 
 **Features `roles`**: catálogo de roles (solo `repository.py` + `service.py`; `routes.py` solo si el catálogo se administra desde la API). Lo consumen `users` y `security` (resolución de rol por nombre y de nombre de rol del usuario). El `"role"` default se resuelve por **nombre** (`service.get_by_name(db, "user")`), nunca con ID en duro.
+
+### 8.5 Revocación de sesiones
+
+La rotación no basta: hace falta poder cortar una sesión o todas.
+
+```python
+# session_repository.py
+async def revoke(db: AsyncSession, session_id: UUID) -> None:
+  await db.execute(
+    update(SessionModel).where(SessionModel.id == session_id)
+    .values(revoked=True, revoked_at=func.now())
+  )
+  await db.flush()
+
+async def revoke_if_active(db: AsyncSession, session_id: UUID) -> bool:
+  result = await db.execute(
+    update(SessionModel)
+    .where(SessionModel.id == session_id, SessionModel.revoked.is_(False))
+    .values(revoked=True, revoked_at=func.now())
+  )
+  await db.flush()
+  return result.rowcount == 1
+
+async def revoke_all_for_user(
+  db: AsyncSession, user_id: UUID, *, except_session_id: UUID | None = None
+) -> int:
+  stmt = update(SessionModel).where(
+    SessionModel.user_id == user_id, SessionModel.revoked.is_(False)
+  )
+  if except_session_id:
+    stmt = stmt.where(SessionModel.id != except_session_id)
+  result = await db.execute(stmt.values(revoked=True, revoked_at=func.now()))
+  await db.flush()
+  return result.rowcount
+```
+
+Reglas:
+- **Logout idempotente**: siempre 204, exista o no el token. Se busca por hash y se revoca si existe. Un token viejo en logout **no** dispara detección de reuso (romperías todas las sesiones por un logout repetido).
+- **Logout-all** exige access token y revoca todas las sesiones del usuario.
+- **Cambio de contraseña**: revoca todas (o todas menos la actual, si quieres mantener la sesión que hizo el cambio) y reemite el par. Un **reset por email** revoca todas.
+- **Usuario desactivado/eliminado**: revoca todas. Un cambio de rol **no** requiere revocar: el rol se lee de la BD en cada request (§8.1).
+
+```python
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+async def logout(
+  response: Response,
+  refresh_token: str | None = Cookie(None, alias=REFRESH_COOKIE),
+  db: AsyncSession = Depends(get_db),
+):
+  if refresh_token:
+    session = await session_repository.get_by_token_hash(db, hash_token(refresh_token))
+    if session:
+      await session_repository.revoke(db, session.id)
+  response.delete_cookie(REFRESH_COOKIE, path=REFRESH_COOKIE_PATH)
+  return Response(status_code=status.HTTP_204_NO_CONTENT)
+```
+
+> **Gotcha**: `delete_cookie` debe usar el mismo `path` (y `domain`) que `set_cookie`; si no coinciden, el navegador conserva la cookie.
+
+### 8.6 Cookies del refresh
+
+| Token | Dónde vive | Por qué |
+|---|---|---|
+| Access (corto) | memoria del cliente | XSS no lo persiste; se reemite con el refresh |
+| Refresh | cookie `HttpOnly` del origen que atiende al navegador | JS no lo lee; se rota en cada uso |
+
+- Atributos: `HttpOnly`, `Secure` (salvo localhost), `SameSite=Lax` (`Strict` rompe el retorno de OAuth cross-site), `Path=/auth` (no viaja en cada request), `Max-Age` alineado con el techo absoluto. Sin `Domain` (host-only).
+- **CORS**: `allow_credentials=True` con lista explícita de orígenes; `allow_origins=["*"]` con credenciales es inválido y el navegador lo rechaza.
+- **CSRF**: `SameSite` mitiga, no elimina. En endpoints que mutan (`/auth/refresh`, `/auth/logout`) valida `Origin`/`Referer` contra una allowlist o exige un token double-submit. El access token en `Authorization` no es vulnerable a CSRF; la cookie sí.
+- La rotación también rota la cookie: cada refresh setea la nueva y, al detectar reuso, bórrala.
+
+```python
+REFRESH_COOKIE = "gg_refresh"
+REFRESH_COOKIE_PATH = "/auth"
+
+def set_refresh_cookie(response: Response, token: str) -> None:
+  response.set_cookie(
+    key=REFRESH_COOKIE,
+    value=token,
+    max_age=REFRESH_TOKEN_DAYS * 24 * 3600,
+    httponly=True,
+    secure=settings.ENVIRONMENT != "development",
+    samesite="lax",
+    path=REFRESH_COOKIE_PATH,
+  )
+```
+
+### 8.7 Bloqueo por intentos fallidos
+
+Dos capas: **rate limit** por IP/identidad (`slowapi`, §rate-limiting) y **bloqueo temporal** por cuenta. Nunca bloqueo permanente: convierte la cuenta en un DoS gratuito.
+
+- Columnas: `failed_login_attempts int not null default 0`, `locked_until timestamptz null`.
+- Tras 5 fallos: 15 minutos; cada fallo extra duplica el bloqueo (tope 1 hora). Un login correcto resetea ambos.
+- Un reset de contraseña desbloquea y revoca sesiones.
+- **Respuesta uniforme** ante email inexistente, contraseña incorrecta o cuenta bloqueada: mismo `401` y mismo mensaje (`Invalid credentials`). El detalle va al log, no al cliente.
+- Para email inexistente, verifica contra un hash dummy: iguala el tiempo de respuesta y evita enumerar usuarios.
+- Nunca loguear contraseñas ni tokens (solo `user_id`/email enmascarado).
+
+```python
+# service.py
+if not user:
+  verify_password(credentials.password, DUMMY_HASH)  # mismo costo que un usuario real
+  raise UnauthorizedError("Invalid credentials")
+if user.locked_until and user.locked_until > now:
+  raise UnauthorizedError("Invalid credentials")  # no reveles el bloqueo
+if not verify_password(credentials.password, user.password_hash):
+  await users_repository.register_failed_login(db, user.id)  # +1 y fija locked_until
+  raise UnauthorizedError("Invalid credentials")
+await users_repository.reset_failed_login(db, user.id)
+```
+
+### 8.8 Tests de auth
+
+Con BD real aislada (ver `tests.md`) y `httpx.AsyncClient` contra la app:
+
+| Caso | Aserción |
+|---|---|
+| Refresh rota | el token viejo devuelve 401; el nuevo emite par válido |
+| Reuso de refresh revocado | 401 y **todas** las sesiones del usuario quedan revocadas |
+| Refresh concurrente | dos requests con el mismo token: exactamente uno obtiene 200 |
+| Techo absoluto | pasada `expires_at`, 401 aunque el token no se haya usado |
+| Idle timeout | pasada la inactividad, 401 y sesión revocada |
+| Logout | 204; solo esa sesión muere; repetirlo sigue siendo 204 |
+| Logout-all | todas las sesiones devuelven 401 menos la actual si se conserva |
+| Cambio/reset de contraseña | sesiones previas revocadas; el login nuevo funciona |
+| Cookie | `HttpOnly`, `Secure` (no en dev), `SameSite=Lax`, `Path=/auth` y borrado con el mismo path |
+| CSRF/Origin | `Origin` ajeno en `/auth/refresh` o `/auth/logout` → 403 |
+| Bloqueo | 5 fallos → 401 uniforme aun con la contraseña correcta; tras el tiempo, entra |
+| Enumeración | email inexistente y contraseña incorrecta: mismo status, mensaje y tiempo aproximado |
+| Token expirado | access vencido → 401; rol cambiado en BD se refleja sin re-login |
+
+```python
+@pytest.mark.asyncio
+async def test_refresh_reuse_revokes_family(client, db, user_session):
+  first = await client.post("/auth/refresh", cookies={REFRESH_COOKIE: user_session.refresh})
+  assert first.status_code == 200
+  new_token = first.cookies[REFRESH_COOKIE]
+
+  reused = await client.post("/auth/refresh", cookies={REFRESH_COOKIE: user_session.refresh})
+  assert reused.status_code == 401
+
+  # el token más nuevo también quedó revocado por la familia
+  after = await client.post("/auth/refresh", cookies={REFRESH_COOKIE: new_token})
+  assert after.status_code == 401
+```
