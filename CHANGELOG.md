@@ -8,6 +8,11 @@ Criterio de versión:
 - **Minor**: skill nueva o ampliada.
 - **Patch**: correcciones de texto, frescura, typos.
 
+## [0.7.4] - 2026-12-10
+
+### Corregido
+- `azure/references/free-tier.md`: Cosmos DB tiene free tier vitalicio de 1.000 RU/s + 25 GB (opt-in, una cuenta por suscripción); el free account suma 400 RU/s + 25 GB por 12 meses. Verificado en Microsoft Learn el 2026-12-10.
+
 ## [0.7.3] - 2026-12-10
 
 ### Corregido

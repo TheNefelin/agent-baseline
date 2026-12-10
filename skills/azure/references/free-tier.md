@@ -21,7 +21,7 @@
 | **Archive Storage** | 10 GB LRS |
 | **Azure SQL Database** | 250 GB, S0 (10 DTU) |
 | **Azure SQL Managed Instance** | 720 vCore-horas |
-| **Cosmos DB** | 400 RU/s + 25 GB |
+| **Cosmos DB** | Free tier vitalicio: 1.000 RU/s + 25 GB (una cuenta por suscripción, opt-in al crear); el free account suma 400 RU/s + 25 GB por 12 meses |
 | **MySQL / PostgreSQL Flexible** | `B1MS`, 750 h, 32 GB |
 | **Load Balancer (Standard)** | 750 h + 15 GB |
 | **VPN Gateway** | 750 h (`VpnGw1`), 100 conexiones |
