@@ -45,6 +45,7 @@ Si el proyecto no existe o no tiene stack reconocible, el instalador pregunta an
 .\tools\install.ps1 -Project . -Doctor        # verificar la instalación
 .\tools\install.ps1 -Project . -Update        # refrescar según el manifiesto
 .\tools\install.ps1 -Project . -Uninstall     # quitar solo lo instalado
+.\tools\install.ps1 -CheckUpdate              # ver si hay version nueva (solo lectura)
 ```
 
 `-Update` y `-Doctor` necesitan el catálogo original. Tras un `git clone`, las reglas funcionan de inmediato; para materializar los adaptadores de descubrimiento (skills nativas en Cline/Codex/Cursor/Kilo) ejecuta una vez `.\tools\install.ps1 -Project . -Update`.

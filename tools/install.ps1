@@ -12,12 +12,17 @@
     -Update    refresca lo ya instalado segun el manifiesto
     -Doctor    verifica hashes, puntero, target y lista de skills contra el manifiesto
     -Uninstall quita solo lo que agrego, y conserva la memoria del proyecto
+    -CheckUpdate consulta el VERSION remoto y avisa si hay una version nueva (solo lectura)
 
 .PARAMETER Skills
     Skills a instalar, separadas por coma. Si se omite, se detectan por marcadores.
 
 .PARAMETER Target
     Cliente a configurar: none (por defecto), opencode, cline o kilo.
+
+.PARAMETER UpdateSource
+    Origen del VERSION remoto para -CheckUpdate: URL http(s) o ruta local (espejos internos, tests).
+    Por defecto apunta al repositorio oficial de agent-baseline.
 
 .EXAMPLE
     .\tools\install.ps1 -Project D:\Repo\frontend -Skills angular
@@ -27,6 +32,7 @@
     .\tools\install.ps1 -Mode project -Project .
     .\tools\install.ps1 -Project . -Doctor
     .\tools\install.ps1 -Project . -Uninstall -WhatIf
+    .\tools\install.ps1 -CheckUpdate
 #>
 param(
     [string]$Project,
@@ -41,6 +47,8 @@ param(
     [switch]$WhatIf,
     [switch]$DryRun,
     [switch]$ListSkills,
+    [switch]$CheckUpdate,
+    [string]$UpdateSource = 'https://raw.githubusercontent.com/TheNefelin/agent-baseline/main/VERSION',
     [switch]$Force
 )
 
@@ -68,6 +76,15 @@ $IsWindowsHost = ($env:OS -eq 'Windows_NT')
 function Fail { param([string]$Message) Write-Host $Message -ForegroundColor Red; exit 1 }
 function Write-Utf8 { param([string]$Path, [string]$Text) [System.IO.File]::WriteAllText($Path, $Text, $Utf8) }
 function Get-Sha { param([string]$Path) (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash }
+
+function Get-RemoteVersion {
+    param([string]$Source)
+    if (Test-Path -LiteralPath $Source -PathType Leaf) {
+        return ([System.IO.File]::ReadAllText($Source)).Trim()
+    }
+    $resp = Invoke-WebRequest -Uri $Source -UseBasicParsing -TimeoutSec 10
+    return ([string]$resp.Content).Trim()
+}
 
 function Get-SkillNames {
     Get-ChildItem -LiteralPath (Join-Path $Root 'skills') -Directory |
@@ -1107,6 +1124,30 @@ function Test-Doctor {
 
 # --- Flujo principal ---------------------------------------------------------
 Write-Host ("agent-baseline {0}" -f $Version) -ForegroundColor Cyan
+
+if ($CheckUpdate) {
+    $remote = ''
+    try {
+        $remote = (Get-RemoteVersion -Source $UpdateSource).Replace([string][char]0xFEFF, '').Trim()
+    } catch {
+        Write-Host ("AVISO  no se pudo consultar la version remota: {0}" -f $_.Exception.Message) -ForegroundColor Yellow
+        exit 1
+    }
+    $remoteVersion = $null
+    try { $remoteVersion = [version]$remote } catch { $remoteVersion = $null }
+    if ($remoteVersion -eq $null) {
+        Write-Host ("AVISO  version remota invalida: {0}" -f $remote) -ForegroundColor Yellow
+        exit 1
+    }
+    if ($remoteVersion -gt [version]$Version) {
+        Write-Host ("Nueva version disponible: {0} (instalada {1})" -f $remote, $Version) -ForegroundColor Yellow
+        Write-Host "Actualiza con: install.ps1 -Project <ruta> -Update"
+        Write-Host "Release: https://github.com/TheNefelin/agent-baseline"
+    } else {
+        Write-Host ("Al dia: {0}" -f $Version) -ForegroundColor Green
+    }
+    exit 0
+}
 
 if ($ListSkills) {
     Show-Skills

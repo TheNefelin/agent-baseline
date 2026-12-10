@@ -8,6 +8,7 @@ try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}
 $Root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $Install = Join-Path $Root 'tools\install.ps1'
 $Utf8 = New-Object System.Text.UTF8Encoding($false)
+$LocalVersion = ([System.IO.File]::ReadAllText((Join-Path $Root 'VERSION'))).Trim()
 $failed = 0
 
 function Test-Case {
@@ -318,6 +319,22 @@ try {
         $nested = @(Get-ChildItem -LiteralPath (Join-Path $proj '.baseline-backup') -Recurse -Directory -Force -ErrorAction SilentlyContinue |
             Where-Object { $_.Name -eq '.baseline' -and $_.Parent.Name -eq '.baseline' })
         if ($nested.Count -gt 0) { throw "Los respaldos se anidaron: $($nested.FullName -join ', ')" }
+    }
+
+    Test-Case "-CheckUpdate avisa de una version nueva" {
+        $src = Join-Path $temp 'remote-new'
+        [System.IO.File]::WriteAllText($src, "99.0.0`n", $Utf8)
+        $r = Invoke-InstallChild -CliArgs @('-CheckUpdate', '-UpdateSource', $src)
+        if ($r.ExitCode -ne 0) { throw ("exit {0}: {1}" -f $r.ExitCode, $r.Output) }
+        if ($r.Output -notmatch '99\.0\.0') { throw ("No informo la version remota: {0}" -f $r.Output) }
+    }
+
+    Test-Case "-CheckUpdate al dia no ofrece actualizar" {
+        $src = Join-Path $temp 'remote-same'
+        [System.IO.File]::WriteAllText($src, ($LocalVersion + "`n"), $Utf8)
+        $r = Invoke-InstallChild -CliArgs @('-CheckUpdate', '-UpdateSource', $src)
+        if ($r.ExitCode -ne 0) { throw ("exit {0}: {1}" -f $r.ExitCode, $r.Output) }
+        if ($r.Output -match 'Nueva version') { throw ("Ofrecio actualizar sin haber version nueva: {0}" -f $r.Output) }
     }
 } finally {
     try { Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue } catch {}
