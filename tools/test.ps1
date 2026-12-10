@@ -423,6 +423,60 @@ try {
         if ($tg2 -notcontains 'none') { throw "El manifiesto no declara none" }
     }
 
+    Test-Case "Global: instala, -Doctor en verde y -Uninstall lo quita" {
+        $g = Join-Path $temp 'global1'
+        & $Install -Global -GlobalPath $g -Skills angular -Force | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "Fallo la instalacion global" }
+        if (-not (Test-Path (Join-Path $g '.baseline.json'))) { throw "Falta el manifiesto global" }
+        if (-not (Test-Path (Join-Path $g 'skills/angular/SKILL.md'))) { throw "Falta la skill global" }
+        $r = Invoke-InstallChild -CliArgs @('-Global', '-GlobalPath', $g, '-Doctor')
+        if ($r.ExitCode -ne 0) { throw ("-Global -Doctor fallo: {0}" -f $r.Output) }
+        & $Install -Global -GlobalPath $g -Uninstall -Force | Out-Null
+        if (Test-Path (Join-Path $g '.baseline.json')) { throw "Quedo el manifiesto global" }
+        if (Test-Path (Join-Path $g 'skills')) { throw "Quedaron las skills globales" }
+    }
+
+    Test-Case "Global: un proyecto instala desde la copia global" {
+        $g = Join-Path $temp 'global2'
+        & $Install -Global -GlobalPath $g -Skills angular -Force | Out-Null
+        $proj = Join-Path $temp 'p-global'
+        New-Item -ItemType Directory -Force -Path $proj | Out-Null
+        & $Install -Project $proj -Mode global -GlobalPath $g -Skills angular -Force | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "Fallo la instalacion global del proyecto" }
+        $m = [System.IO.File]::ReadAllText((Join-Path $proj '.baseline.json')) | ConvertFrom-Json
+        if ($m.mode -ne 'global') { throw ("mode={0}" -f $m.mode) }
+        if (-not $m.PSObject.Properties['globalRoot']) { throw "Falta globalRoot" }
+        if (-not (Test-Path (Join-Path $proj '.baseline/skills/angular/SKILL.md'))) { throw "No copio la skill desde global" }
+        $r = Invoke-InstallChild -CliArgs @('-Project', $proj, '-Doctor')
+        if ($r.ExitCode -ne 0) { throw ("-Doctor fallo: {0}" -f $r.Output) }
+    }
+
+    Test-Case "Global: -Update del proyecto refresca el pin" {
+        $g = Join-Path $temp 'global3'
+        & $Install -Global -GlobalPath $g -Skills angular -Force | Out-Null
+        $proj = Join-Path $temp 'p-global2'
+        New-Item -ItemType Directory -Force -Path $proj | Out-Null
+        & $Install -Project $proj -Mode global -GlobalPath $g -Skills angular -Force | Out-Null
+        $mPath = Join-Path $proj '.baseline.json'
+        $m = [System.IO.File]::ReadAllText($mPath) | ConvertFrom-Json
+        $m.baselineVersion = '0.0.1'
+        [System.IO.File]::WriteAllText($mPath, ($m | ConvertTo-Json -Depth 6), $Utf8)
+        & $Install -Project $proj -Update -GlobalPath $g -Force | Out-Null
+        $m2 = [System.IO.File]::ReadAllText($mPath) | ConvertFrom-Json
+        if ($m2.baselineVersion -eq '0.0.1') { throw "No se refresco el pin" }
+    }
+
+    Test-Case "Global: -Uninstall del proyecto conserva la copia global" {
+        $g = Join-Path $temp 'global4'
+        & $Install -Global -GlobalPath $g -Skills angular -Force | Out-Null
+        $proj = Join-Path $temp 'p-global3'
+        New-Item -ItemType Directory -Force -Path $proj | Out-Null
+        & $Install -Project $proj -Mode global -GlobalPath $g -Skills angular -Force | Out-Null
+        & $Install -Project $proj -Uninstall -Force | Out-Null
+        if (-not (Test-Path (Join-Path $g '.baseline.json'))) { throw "Se borro la global" }
+        if (Test-Path (Join-Path $proj '.baseline')) { throw "Quedo el baseline del proyecto" }
+    }
+
     Test-Case "Las plantillas del catalogo son validas" {
         $tplDir = Join-Path $Root 'templates'
         $md = @(Get-ChildItem -LiteralPath $tplDir -Filter *.md -File)

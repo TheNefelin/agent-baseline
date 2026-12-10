@@ -15,6 +15,7 @@ Criterio de versión:
 - Validación de plantillas antes de copiarlas: existencia, contenido no vacío y JSON válido para `opencode.json`.
 - `-Target` acepta varios clientes separados por coma (`opencode,cline`), con retiro selectivo de los targets que dejan de declararse.
 - `ui-ux-mockup`: la Fase 5 (movimiento, medios, accesibilidad) se movió a `references/movimiento-medios.md`; el cuerpo baja de 270 a 238 líneas.
+- Modo global: copia versionada en `~/.agent-baseline` (`-Global` instala/actualiza/diagnostica/quita) y proyectos que instalan desde ella con pin de versión (`-Mode global`, `-Update` refresca el pin). `-Doctor` valida la global y el pin.
 - 6 casos de integración de workspace, 2 de multi-target y 1 de validación de plantillas (39 en total).
 
 ### Corregido

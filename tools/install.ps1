@@ -39,8 +39,10 @@ param(
     [string]$Workspace,
     [string[]]$Skills,
     [string[]]$Target = 'none',
-    [ValidateSet('auto','project','workspace')]
+    [ValidateSet('auto','project','workspace','global')]
     [string]$Mode = 'auto',
+    [switch]$Global,
+    [string]$GlobalPath,
     [switch]$Update,
     [switch]$Uninstall,
     [switch]$Doctor,
@@ -97,6 +99,11 @@ function Get-RemoteVersion {
 function Get-SkillNames {
     Get-ChildItem -LiteralPath (Join-Path $Root 'skills') -Directory |
         Sort-Object Name | Select-Object -ExpandProperty Name
+}
+
+function Get-GlobalRoot {
+    if ($GlobalPath) { return [System.IO.Path]::GetFullPath($GlobalPath) }
+    return (Join-Path $HOME '.agent-baseline')
 }
 
 function Show-Skills {
@@ -621,7 +628,7 @@ function Merge-OpenCode {
 }
 
 function Install-Project {
-    param([string]$Path, [string[]]$SkillList)
+    param([string]$Path, [string[]]$SkillList, [string]$InstallMode = 'local')
 
     if (-not (Test-Path -LiteralPath $Path)) { Fail "No existe la ruta: $Path" }
     # Ruta absoluta: las APIs .NET de escritura no siguen la ubicacion de PowerShell.
@@ -633,6 +640,15 @@ function Install-Project {
     $payload = Join-Path $Path $PayloadDir
     $manifestPath = Join-Path $Path $ManifestName
     $backupDir = New-BackupDir -Path $Path
+    $sourceRoot = $Root
+    $pinVersion = $Version
+    if ($InstallMode -eq 'global') {
+        $sourceRoot = Get-GlobalRoot
+        if (-not (Test-Path -LiteralPath (Join-Path $sourceRoot $ManifestName))) {
+            Fail ("No hay instalacion global en {0}. Instala primero: `"{1}`" -Global" -f $sourceRoot, $PSCommandPath)
+        }
+        $pinVersion = ([System.IO.File]::ReadAllText((Join-Path $sourceRoot 'VERSION'))).Trim()
+    }
 
     if ((Test-Path -LiteralPath $payload) -and -not $Update -and -not $Force) {
         Fail "Ya hay una instalacion en $payload. Usa -Update para refrescar o -Uninstall para quitarla."
@@ -643,7 +659,8 @@ function Install-Project {
 
     Write-Host ""
     Write-Host ("Proyecto : {0}" -f $Path)
-    Write-Host ("Version  : {0}" -f $Version)
+    if ($InstallMode -eq 'global') { Write-Host ("Origen   : global {0}" -f $sourceRoot) }
+    Write-Host ("Version  : {0}" -f $pinVersion)
     Write-Host ("Skills   : {0}" -f ($SkillList -join ', '))
     Write-Host ("Target   : {0}" -f ($Target -join ', '))
 
@@ -675,8 +692,8 @@ function Install-Project {
 
     if (Test-Path -LiteralPath $payload) { Backup-File -Path $payload -BackupDir $backupDir }
     New-Item -ItemType Directory -Force -Path $payload | Out-Null
-    Copy-Item -LiteralPath (Join-Path $Root 'AGENTS.md') -Destination (Join-Path $payload 'AGENTS.md') -Force
-    Copy-Item -LiteralPath (Join-Path $Root 'VERSION') -Destination (Join-Path $payload 'VERSION') -Force
+    Copy-Item -LiteralPath (Join-Path $sourceRoot 'AGENTS.md') -Destination (Join-Path $payload 'AGENTS.md') -Force
+    Copy-Item -LiteralPath (Join-Path $sourceRoot 'VERSION') -Destination (Join-Path $payload 'VERSION') -Force
 
     $skillsDst = Join-Path $payload 'skills'
     New-Item -ItemType Directory -Force -Path $skillsDst | Out-Null
@@ -690,7 +707,7 @@ function Install-Project {
         }
     }
     foreach ($s in $SkillList) {
-        $src = Join-Path (Join-Path (Join-Path $Root 'skills') $s) 'SKILL.md'
+        $src = Join-Path (Join-Path (Join-Path $sourceRoot 'skills') $s) 'SKILL.md'
         if (-not (Test-Path -LiteralPath $src)) { Fail "Skill desconocida: $s" }
         $srcDir = Split-Path $src -Parent
         $dst = Join-Path $skillsDst $s
@@ -854,10 +871,11 @@ function Install-Project {
         $files[$rel] = Get-Sha $f.FullName
     }
 
+    $manifestMode = if ($InstallMode -eq 'global') { 'global' } else { 'local' }
     $manifest = [ordered]@{
         schemaVersion     = 1
-        baselineVersion   = $Version
-        mode              = 'local'
+        baselineVersion   = $pinVersion
+        mode              = $manifestMode
         installedAt       = (Get-Date).ToString('o')
         skills            = @($SkillList)
         targets           = @($Target)
@@ -866,6 +884,7 @@ function Install-Project {
         targetFiles       = @($targetFiles)
         files             = $files
     }
+    if ($InstallMode -eq 'global') { $manifest['globalRoot'] = $sourceRoot }
     Write-Utf8 $manifestPath ($manifest | ConvertTo-Json -Depth 6)
 
     Write-Host ""
@@ -875,6 +894,140 @@ function Install-Project {
     Write-Host ("  {0}" -f $ManifestName)
     Write-Host ("  {0}: {1}" -f ($targetLabels -join ', '), ($targetStates -join ', '))
     Write-Host "Abre el agente dentro del proyecto para que lea AGENTS.md."
+}
+
+function Install-Global {
+    param([switch]$UpdateOnly)
+    $g = Get-GlobalRoot
+    $manifestPath = Join-Path $g $ManifestName
+    if (Test-Path -LiteralPath $manifestPath) {
+        try { $m = [System.IO.File]::ReadAllText($manifestPath) | ConvertFrom-Json } catch { Fail "Manifiesto global corrupto: $manifestPath" }
+        if ($m -eq $null -or $m.mode -ne 'global') { Fail ("El manifiesto de {0} no es global (mode={1})." -f $g, $m.mode) }
+    } elseif ($UpdateOnly) {
+        Fail ("No hay instalacion global en {0}. Instala primero: `"{1}`" -Global" -f $g, $PSCommandPath)
+    }
+
+    $skillList = @()
+    if ($Skills -and @($Skills).Count -gt 0) {
+        $skillList = @((@($CoreSkills) + @($Skills)) | Where-Object { $_ } | Select-Object -Unique)
+    } else {
+        $skillList = @(Get-SkillNames)
+    }
+    Assert-Skills -SkillList $skillList
+
+    Write-Host ""
+    Write-Host ("Global: {0}" -f $g)
+    Write-Host ("Skills: {0}" -f ($skillList -join ', '))
+    if ($WhatIf) {
+        Write-Host "Plan (no se escribe nada): copiar AGENTS.md, VERSION y skills al directorio global + manifiesto." -ForegroundColor Yellow
+        return
+    }
+
+    New-Item -ItemType Directory -Force -Path $g | Out-Null
+    $backupDir = New-BackupDir -Path $g
+    foreach ($item in @('AGENTS.md', 'VERSION', 'skills')) {
+        $p = Join-Path $g $item
+        if (Test-Path -LiteralPath $p) { Backup-File -Path $p -BackupDir $backupDir }
+    }
+    Copy-Item -LiteralPath (Join-Path $Root 'AGENTS.md') -Destination (Join-Path $g 'AGENTS.md') -Force
+    Copy-Item -LiteralPath (Join-Path $Root 'VERSION') -Destination (Join-Path $g 'VERSION') -Force
+    $skillsDst = Join-Path $g 'skills'
+    New-Item -ItemType Directory -Force -Path $skillsDst | Out-Null
+    foreach ($dir in @(Get-ChildItem -LiteralPath $skillsDst -Directory -ErrorAction SilentlyContinue)) {
+        if ($skillList -notcontains $dir.Name) { Remove-Item -LiteralPath $dir.FullName -Recurse -Force }
+    }
+    foreach ($s in $skillList) {
+        $srcDir = Join-Path (Join-Path $Root 'skills') $s
+        $dst = Join-Path $skillsDst $s
+        if (Test-Path -LiteralPath $dst) { Remove-Item -LiteralPath $dst -Recurse -Force }
+        New-Item -ItemType Directory -Force -Path $dst | Out-Null
+        Copy-Item -Path (Join-Path $srcDir '*') -Destination $dst -Recurse -Force
+    }
+
+    $files = [ordered]@{}
+    $files['AGENTS.md'] = Get-Sha (Join-Path $g 'AGENTS.md')
+    $files['VERSION'] = Get-Sha (Join-Path $g 'VERSION')
+    foreach ($f in @(Get-ChildItem -LiteralPath $skillsDst -Recurse -File | Sort-Object FullName)) {
+        $rel = 'skills/' + ($f.FullName.Substring($skillsDst.Length + 1) -replace '\\', '/')
+        $files[$rel] = Get-Sha $f.FullName
+    }
+    $manifest = [ordered]@{
+        schemaVersion   = 1
+        baselineVersion = $Version
+        mode            = 'global'
+        installedAt     = (Get-Date).ToString('o')
+        skills          = @($skillList)
+        targets         = @()
+        files           = $files
+    }
+    Write-Utf8 $manifestPath ($manifest | ConvertTo-Json -Depth 6)
+    Write-Host ""
+    Write-Host ("Global instalado: {0} ({1} skill(s))" -f $g, $skillList.Count) -ForegroundColor Green
+}
+
+function Test-GlobalDoctor {
+    $g = Get-GlobalRoot
+    $manifestPath = Join-Path $g $ManifestName
+    if (-not (Test-Path -LiteralPath $manifestPath)) {
+        Fail ("No hay instalacion global en {0}. Instala primero: `"{1}`" -Global" -f $g, $PSCommandPath)
+    }
+    try { $m = [System.IO.File]::ReadAllText($manifestPath) | ConvertFrom-Json } catch { Fail "Manifiesto global corrupto: $manifestPath" }
+    if ($m -eq $null -or $m.mode -ne 'global') { Fail ("El manifiesto de {0} no es global (mode={1})." -f $g, $m.mode) }
+    $bad = 0
+    Write-Host ""
+    Write-Host ("Manifiesto global: v{0}, {1} skill(s)" -f $m.baselineVersion, @($m.skills).Count)
+    foreach ($prop in $m.files.PSObject.Properties) {
+        $full = Join-Path $g ($prop.Name -replace '[\\/]', [IO.Path]::DirectorySeparatorChar)
+        if (-not (Test-Path -LiteralPath $full)) {
+            Write-Host ("FALLO  falta {0}" -f $prop.Name) -ForegroundColor Red
+            $bad++
+            continue
+        }
+        if ((Get-Sha $full) -ne $prop.Value) {
+            Write-Host ("AVISO  modificado a mano: {0}" -f $prop.Name) -ForegroundColor Yellow
+        } else {
+            Write-Host ("OK     {0}" -f $prop.Name) -ForegroundColor Green
+        }
+    }
+    $skillsRoot = Join-Path $g 'skills'
+    $installed = @()
+    if (Test-Path -LiteralPath $skillsRoot) { $installed = @(Get-ChildItem -LiteralPath $skillsRoot -Directory | Select-Object -ExpandProperty Name) }
+    if (-not (Test-SameSkillSet -Declared $installed -Expected @($m.skills))) {
+        Write-Host ("FALLO  skills globales [{0}] != manifiesto [{1}]: corre -Global -Update" -f (@($installed | Sort-Object) -join ', '), (@($m.skills | Sort-Object) -join ', ')) -ForegroundColor Red
+        $bad++
+    } else {
+        Write-Host ("OK     skills globales: {0}" -f $installed.Count) -ForegroundColor Green
+    }
+    if ($m.baselineVersion -ne $Version) {
+        Write-Host ("AVISO  global v{0}, catalogo v{1}. Corre -Global -Update." -f $m.baselineVersion, $Version) -ForegroundColor Yellow
+    }
+    if ($bad -gt 0) { exit 1 }
+}
+
+function Remove-Global {
+    $g = Get-GlobalRoot
+    $manifestPath = Join-Path $g $ManifestName
+    if (-not (Test-Path -LiteralPath $manifestPath)) { Fail "No hay instalacion global en $g" }
+    try { $m = [System.IO.File]::ReadAllText($manifestPath) | ConvertFrom-Json } catch { Fail "Manifiesto global corrupto: $manifestPath" }
+    if ($m -eq $null -or $m.mode -ne 'global') { Fail ("El manifiesto de {0} no es global (mode={1})." -f $g, $m.mode) }
+
+    Write-Host ""
+    Write-Host ("Quitar global de: {0}" -f $g)
+    if ($WhatIf) {
+        Write-Host "Plan (no se borra nada): respaldar y quitar AGENTS.md, VERSION, skills y manifiesto global." -ForegroundColor Yellow
+        return
+    }
+    $backupDir = New-BackupDir -Path $g
+    foreach ($item in @('AGENTS.md', 'VERSION', 'skills', $ManifestName)) {
+        $p = Join-Path $g $item
+        if (Test-Path -LiteralPath $p) { Backup-File -Path $p -BackupDir $backupDir }
+    }
+    foreach ($item in @('AGENTS.md', 'VERSION', 'skills', $ManifestName)) {
+        $p = Join-Path $g $item
+        if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Recurse -Force }
+    }
+    Write-Host "Global eliminado. Los proyectos existentes conservan su copia local." -ForegroundColor Green
+    Write-Host ("Backups disponibles en {0}" -f $BackupRoot)
 }
 
 function Get-WorkspaceAgentsBlock {
@@ -1213,6 +1366,21 @@ function Test-Doctor {
         Fail ("{0} es un workspace, no un proyecto. Usa -Mode workspace -Workspace `"{0}`" -Doctor." -f $Path)
     }
     $bad = 0
+    if ($m.PSObject.Properties['mode'] -and $m.mode -eq 'global') {
+        $gRoot = if ($m.PSObject.Properties['globalRoot'] -and $m.globalRoot) { [string]$m.globalRoot } else { Get-GlobalRoot }
+        $gVerFile = Join-Path $gRoot 'VERSION'
+        if (-not (Test-Path -LiteralPath $gVerFile)) {
+            Write-Host ("FALLO  no existe la instalacion global: {0}" -f $gRoot) -ForegroundColor Red
+            $bad++
+        } else {
+            $gVer = ([System.IO.File]::ReadAllText($gVerFile)).Trim()
+            if ($gVer -ne $m.baselineVersion) {
+                Write-Host ("AVISO  proyecto pin v{0}, global v{1}. Corre -Update." -f $m.baselineVersion, $gVer) -ForegroundColor Yellow
+            } else {
+                Write-Host ("OK     global v{0}: {1}" -f $gVer, $gRoot) -ForegroundColor Green
+            }
+        }
+    }
     $skills = @(@($m.skills) | Where-Object { $_ })
     $targets = @()
     if ($m.PSObject.Properties['targets']) { $targets = @(@($m.targets) | Where-Object { $_ }) }
@@ -1393,13 +1561,21 @@ if ($ListSkills) {
 
 $pathHint = if ($Workspace) { $Workspace } elseif ($Project) { $Project } else { (Get-Location).Path }
 $manifestMode = Get-ManifestMode -Path $pathHint
+
+if ($Global) {
+    if ($Doctor) { Test-GlobalDoctor; exit 0 }
+    if ($Uninstall) { Remove-Global; exit 0 }
+    Install-Global -UpdateOnly:$Update
+    exit 0
+}
+
 # Un workspace se atiende por ruta explicita, por -Mode workspace o por el modo del manifiesto encontrado.
 $workspaceRequested = $false
 if ($Mode -eq 'workspace') {
     $workspaceRequested = $true
-} elseif ($Mode -ne 'project' -and $Workspace -and -not $Project) {
+} elseif ($Mode -eq 'auto' -and $Workspace -and -not $Project) {
     $workspaceRequested = $true
-} elseif ($Mode -ne 'project' -and -not $Project -and -not $Workspace -and $manifestMode -eq 'workspace') {
+} elseif ($Mode -eq 'auto' -and -not $Project -and -not $Workspace -and $manifestMode -eq 'workspace') {
     $workspaceRequested = $true
 }
 
@@ -1496,5 +1672,8 @@ if (-not $Skills -or $Skills.Count -eq 0) {
     }
 }
 
-Install-Project -Path $targetPath -SkillList $Skills
+$installMode = 'local'
+if ($Mode -eq 'global') { $installMode = 'global' }
+elseif ($Update -and $manifestMode -eq 'global') { $installMode = 'global' }
+Install-Project -Path $targetPath -SkillList $Skills -InstallMode $installMode
 exit 0

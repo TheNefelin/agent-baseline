@@ -63,6 +63,15 @@ Si el proyecto no existe o no tiene stack reconocible, el instalador pregunta an
 
 Plantillas: `templates/AGENTS-workspace.md` y `templates/DEVELOPMENT-workspace.md`.
 
+**Modo global:** instala una copia versionada por usuario y los proyectos toman de ella. El proyecto conserva su `.baseline/` (portable) y su manifiesto fija la versión global; `-Update` refresca el pin.
+
+```powershell
+.\tools\install.ps1 -Global                                  # ~/.agent-baseline
+.\tools\install.ps1 -Global -Update
+.\tools\install.ps1 -Global -Doctor
+.\tools\install.ps1 -Project . -Mode global -Skills angular
+```
+
 ## Prompts para el agente
 
 Copia y pega el que corresponda. El agente clona el catálogo dentro del proyecto, ejecuta el instalador y elimina el clon al terminar.
