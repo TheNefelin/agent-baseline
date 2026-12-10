@@ -439,6 +439,7 @@ try {
     Test-Case "Global: un proyecto instala desde la copia global" {
         $g = Join-Path $temp 'global2'
         & $Install -Global -GlobalPath $g -Skills angular -Force | Out-Null
+        [System.IO.File]::WriteAllText((Join-Path $g 'VERSION'), "9.9.9`n", $Utf8)
         $proj = Join-Path $temp 'p-global'
         New-Item -ItemType Directory -Force -Path $proj | Out-Null
         & $Install -Project $proj -Mode global -GlobalPath $g -Skills angular -Force | Out-Null
@@ -446,6 +447,9 @@ try {
         $m = [System.IO.File]::ReadAllText((Join-Path $proj '.baseline.json')) | ConvertFrom-Json
         if ($m.mode -ne 'global') { throw ("mode={0}" -f $m.mode) }
         if (-not $m.PSObject.Properties['globalRoot']) { throw "Falta globalRoot" }
+        if ($m.baselineVersion -ne '9.9.9') { throw ("pin={0}" -f $m.baselineVersion) }
+        $ptr = [System.IO.File]::ReadAllText((Join-Path $proj 'AGENTS.md'))
+        if ($ptr -notmatch '9\.9\.9') { throw "El puntero no declara la version fijada" }
         if (-not (Test-Path (Join-Path $proj '.baseline/skills/angular/SKILL.md'))) { throw "No copio la skill desde global" }
         $r = Invoke-InstallChild -CliArgs @('-Project', $proj, '-Doctor')
         if ($r.ExitCode -ne 0) { throw ("-Doctor fallo: {0}" -f $r.Output) }

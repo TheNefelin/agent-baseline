@@ -547,7 +547,7 @@ function Remove-PointerFile {
 }
 
 function Get-PointerBody {
-    param([string]$Header, [string[]]$SkillList)
+    param([string]$Header, [string[]]$SkillList, [string]$VersionText = $Version)
     $names = @(@($SkillList) | Where-Object { $_ } | Select-Object -Unique)
     if ($names.Count -gt 0) {
         $listed = ($names | ForEach-Object { '`' + $_ + '`' }) -join ', '
@@ -556,7 +556,7 @@ function Get-PointerBody {
         $skillsLine = "`n> Sin skills instaladas: solo aplican las reglas de ``.baseline/AGENTS.md``."
     }
     $critical = "`n> Reglas criticas (no negociables): no ejecutar ``git commit/push/add``, no leer ``.env`` real, no ``DROP``/``TRUNCATE``/``DELETE`` masivo. Si una tarea las requiere, detente y consulta."
-    return ("# $Header" + "`n`n> Las reglas de este proyecto viven en ``.baseline/AGENTS.md``. Leelas antes de tocar codigo." + $skillsLine + $critical + "`n> Instalado con agent-baseline $Version. No edites este bloque: edita ``.baseline/AGENTS.md``.")
+    return ("# $Header" + "`n`n> Las reglas de este proyecto viven en ``.baseline/AGENTS.md``. Leelas antes de tocar codigo." + $skillsLine + $critical + "`n> Instalado con agent-baseline $VersionText. No edites este bloque: edita ``.baseline/AGENTS.md``.")
 }
 
 function Merge-MarkedBlock {
@@ -573,8 +573,8 @@ function Merge-MarkedBlock {
 }
 
 function Merge-Pointer {
-    param([string]$Existing, [string[]]$SkillList)
-    return (Merge-MarkedBlock -Existing $Existing -Body (Get-PointerBody -Header 'AGENTS.md' -SkillList $SkillList))
+    param([string]$Existing, [string[]]$SkillList, [string]$VersionText = $Version)
+    return (Merge-MarkedBlock -Existing $Existing -Body (Get-PointerBody -Header 'AGENTS.md' -SkillList $SkillList -VersionText $VersionText))
 }
 
 function Merge-OpenCode {
@@ -733,7 +733,7 @@ function Install-Project {
         Backup-File -Path $rootAgents -BackupDir $backupDir
         try { $existingPointer = [System.IO.File]::ReadAllText($rootAgents) } catch { $existingPointer = '' }
     }
-    Write-Utf8 $rootAgents (Merge-Pointer -Existing $existingPointer -SkillList $SkillList)
+    Write-Utf8 $rootAgents (Merge-Pointer -Existing $existingPointer -SkillList $SkillList -VersionText $pinVersion)
     $sessionFile = Join-Path (Join-Path $Path $PayloadDir) 'session.md'
     if (-not (Test-Path -LiteralPath $sessionFile)) {
         $tplSession = Get-Template 'templates/session.md'
@@ -846,7 +846,7 @@ function Install-Project {
                 try { $existingPointer = [System.IO.File]::ReadAllText($pointerPath) } catch { $existingPointer = '' }
             }
             New-Item -ItemType Directory -Force -Path (Split-Path $pointerPath -Parent) | Out-Null
-            $body = Get-PointerBody -Header 'Reglas del proyecto' -SkillList $SkillList
+            $body = Get-PointerBody -Header 'Reglas del proyecto' -SkillList $SkillList -VersionText $pinVersion
             Write-Utf8 $pointerPath (Merge-MarkedBlock -Existing $existingPointer -Body $body)
             $targetFiles += $rel
             $targetLabels += $rel
