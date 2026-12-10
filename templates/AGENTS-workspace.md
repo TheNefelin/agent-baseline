@@ -8,7 +8,7 @@ Antes de tocar código, identifica a qué proyecto pertenece la tarea y lee, en 
 
 1. `<proyecto>/AGENTS.md` — reglas de ese proyecto: alcance, permisos, comandos.
 2. `<proyecto>/DEVELOPMENT.md` — su mapa: área → dónde mirar → cuándo.
-3. El `SKILL.md` del proyecto, si tiene criterios técnicos propios.
+3. Las skills instaladas en `.baseline/skills/<nombre>/SKILL.md`, si la tarea toca ese stack.
 
 **El stack del subproyecto manda.** Este archivo solo aporta lo transversal; si hay conflicto, gana el del proyecto.
 

@@ -8,6 +8,16 @@ Criterio de versión:
 - **Minor**: skill nueva o ampliada.
 - **Patch**: correcciones de texto, frescura, typos.
 
+## [0.6.5] - 2026-12-10
+
+### Corregido
+- `check.ps1`: `bodyLines` sin la línea vacía final (off-by-one); casos de eval con `expect` ausente ya no abortan bajo StrictMode; JSON inválido se reporta como fallo sin tumbar el chequeo; fechas de frescura inválidas o futuras se avisan con `TryParseExact`; el marcador acepta énfasis (`**fecha**`); falta de `SKILL.md` se reporta.
+- `memory.ps1`: valida archivos raíz (`AGENTS.md`, `README.md`, etc.), normaliza `./` y excluye cabecera/separador al contar filas.
+- `sync.ps1`: no compara si falta el original; no declara "copias al día" cuando no verificó ninguna.
+- `verify.ps1`: `memory.ps1 -RequireMap` (un mapa ausente ya no pasa en verde).
+- `check.ps1`: límite de cuerpo por defecto 300, alineado con `verify.ps1`.
+- `templates/AGENTS-workspace.md`: apunta a `.baseline/skills/<nombre>/SKILL.md`, no a un `SKILL.md` raíz inexistente.
+
 ## [0.6.4] - 2026-12-10
 
 ### Corregido

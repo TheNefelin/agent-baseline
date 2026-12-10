@@ -30,7 +30,7 @@ $results += [pscustomobject]@{ Name = 'budget'; Code = $LASTEXITCODE }
 
 Write-Host ""
 Write-Host "=== memory.ps1 ===" -ForegroundColor Cyan
-& (Join-Path $PSScriptRoot 'memory.ps1')
+& (Join-Path $PSScriptRoot 'memory.ps1') -RequireMap
 $results += [pscustomobject]@{ Name = 'memory'; Code = $LASTEXITCODE }
 
 Write-Host ""

@@ -44,7 +44,7 @@
 param(
     [int]$MaxAgeDays = 180,
     [double]$OverlapThreshold = 0.5,
-    [int]$MaxBodyLines = 400,
+    [int]$MaxBodyLines = 300,
     [int]$MaxDescription = 1024,
     [switch]$Strict
 )
@@ -109,6 +109,7 @@ function Get-SkillMeta {
     param([string]$SkillFile)
     $text = [System.IO.File]::ReadAllText($SkillFile, [System.Text.Encoding]::UTF8)
     $lines = @($text -split "\r?\n")
+    if ($lines.Count -gt 0 -and $lines[-1] -eq '') { $lines = @($lines[0..($lines.Count - 2)]) }
     $name = ''; $desc = ''; $descRaw = ''; $fmEnd = -1
     if ($lines.Count -ge 2 -and $lines[0].Trim() -eq '---') {
         for ($i = 1; $i -lt $lines.Count; $i++) {
@@ -140,7 +141,7 @@ function Test-ReferenceCitation {
 $catalog = @()
 foreach ($dir in (Get-ChildItem -LiteralPath $SkillsDir -Directory | Sort-Object Name)) {
     $sf = Join-Path $dir.FullName 'SKILL.md'
-    if (-not (Test-Path -LiteralPath $sf)) { continue }
+    if (-not (Test-Path -LiteralPath $sf)) { Add-Fail ("falta SKILL.md en skills/{0}" -f $dir.Name); continue }
     $meta = Get-SkillMeta -SkillFile $sf
     $pos = Get-Positive -Description $meta.Description
     $tokens = @(Get-Tokens -Text $pos)
@@ -293,7 +294,9 @@ if (-not (Test-Path -LiteralPath $EvalsFile)) {
 }
 else {
     $cases = @()
-    foreach ($c in (Get-Content -LiteralPath $EvalsFile -Raw -Encoding UTF8 | ConvertFrom-Json)) { $cases += $c }
+    $evalsJson = $null
+    try { $evalsJson = Get-Content -LiteralPath $EvalsFile -Raw -Encoding UTF8 | ConvertFrom-Json } catch { Add-Fail ("evals/triggers.json no es JSON valido: {0}" -f $_.Exception.Message) }
+    foreach ($c in @($evalsJson)) { if ($null -ne $c) { $cases += $c } }
     $pass = 0
     $tipos = @{}
     foreach ($case in $cases) {
@@ -317,7 +320,8 @@ else {
         # Desempate determinista: sin esto, un empate depende de la estabilidad del sort.
         $ranked = @($ranked | Sort-Object -Property @{ Expression = 'Score'; Descending = $true }, @{ Expression = 'Name'; Descending = $false })
         $top = $ranked[0]
-        $expect = if ($null -eq $case.expect) { '' } else { [string]$case.expect }
+        $expectProp = $case.PSObject.Properties['expect']
+        $expect = if ($null -eq $expectProp) { '' } else { [string]$expectProp.Value }
         if ($expect -eq 'none' -or $expect -eq '') {
             if ($top.Score -lt 1.0) { $pass++ }
             else {
@@ -346,18 +350,29 @@ else {
 Write-Host ""
 Write-Host "[5/7] Frescura (marcadores 'verificado YYYY-MM-DD', max $MaxAgeDays dias)" -ForegroundColor White
 $today = (Get-Date).Date
-$rx = [regex]'(?i)verificad[oa]s?:?\s+(\d{4})-(\d{2})-(\d{2})'
+$rx = [regex]'(?i)verificad[oa]s?:?\s+\**\s*(\d{4})-(\d{2})-(\d{2})'
 $rxMarker = [regex]'(?i)frescura\s*:'
 $mdFiles = @(Get-ChildItem -LiteralPath $SkillsDir -Recurse -File -Filter *.md)
 $stale = 0; $undated = 0
 foreach ($file in $mdFiles) {
     $text = [System.IO.File]::ReadAllText($file.FullName, [System.Text.Encoding]::UTF8)
+    $rel = Get-RelPath $file.FullName
     $max = $null
     foreach ($m in $rx.Matches($text)) {
-        $d = [datetime]::ParseExact(($m.Groups[1].Value + '-' + $m.Groups[2].Value + '-' + $m.Groups[3].Value), 'yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture)
+        $dateText = ($m.Groups[1].Value + '-' + $m.Groups[2].Value + '-' + $m.Groups[3].Value)
+        $d = [datetime]::MinValue
+        if (-not [datetime]::TryParseExact($dateText, 'yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::None, [ref]$d)) {
+            Add-Warn ("fecha de frescura invalida ({0}): {1}" -f $dateText, $rel)
+            Write-Host ("  AVISO  fecha invalida {0}  {1}" -f $dateText, $rel) -ForegroundColor Yellow
+            continue
+        }
+        if ($d -gt $today) {
+            Add-Warn ("fecha de frescura futura ({0}): {1}" -f $dateText, $rel)
+            Write-Host ("  AVISO  fecha futura {0}  {1}" -f $dateText, $rel) -ForegroundColor Yellow
+            continue
+        }
         if ($null -eq $max -or $d -gt $max) { $max = $d }
     }
-    $rel = Get-RelPath $file.FullName
     if ($null -eq $max) {
         if ($rxMarker.IsMatch($text)) { $undated++; Add-Warn "marcador de frescura sin fecha: $rel"; Write-Host "  AVISO  marcador sin fecha  $rel" -ForegroundColor Yellow }
         continue

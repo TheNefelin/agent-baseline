@@ -35,6 +35,11 @@ $missing = 0
 
 foreach ($p in $pairs) {
     $name = Split-Path $p.Mirror -Leaf
+    if (-not (Test-Path -LiteralPath $p.Source)) {
+        Write-Host ("SKIP   falta el original del catalogo: {0}" -f $p.Source) -ForegroundColor DarkGray
+        $missing++
+        continue
+    }
     if (-not (Test-Path -LiteralPath $p.Mirror)) {
         Write-Host ("SKIP   sin copia espejo: {0}" -f $name) -ForegroundColor DarkGray
         $missing++
@@ -66,5 +71,9 @@ if ($fail -gt 0) {
     exit 1
 }
 
-Write-Host "RESULTADO: OK (copias al dia)" -ForegroundColor Green
+if ($checked -eq 0) {
+    Write-Host "RESULTADO: OK (sin copias espejo que verificar)" -ForegroundColor Green
+} else {
+    Write-Host "RESULTADO: OK (copias al dia)" -ForegroundColor Green
+}
 exit 0

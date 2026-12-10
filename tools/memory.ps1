@@ -32,11 +32,12 @@ try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}
 $Root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $Doc = Join-Path $Root 'DEVELOPMENT.md'
 
-$KnownRoots = @('skills', 'tools', 'evals', 'templates', 'archive', 'docs')
+$KnownRoots = @('skills', 'tools', 'evals', 'templates', 'archive', 'docs', 'AGENTS.md', 'README.md', 'DEVELOPMENT.md', 'CHANGELOG.md', 'VERSION')
 
 function Test-KnownPath {
     param([string]$Rel)
     if ([string]::IsNullOrWhiteSpace($Rel)) { return $null }
+    $Rel = ($Rel.Trim() -replace '^\.[\\/]+', '')
     $parts = $Rel -split '[\\/]+'
     if ($parts.Count -eq 0) { return $null }
     $first = $parts[0]
@@ -55,7 +56,7 @@ $lines = @([System.IO.File]::ReadAllLines($Doc, [System.Text.Encoding]::UTF8))
 
 $start = -1
 for ($i = 0; $i -lt $lines.Count; $i++) {
-    if ($lines[$i] -match '^#+\s+Mapa') { $start = $i; break }
+    if ($lines[$i] -match '^#+\s+Mapa\b') { $start = $i; break }
 }
 
 if ($start -lt 0) {
@@ -76,10 +77,12 @@ $fail = 0
 $checked = 0
 $rows = 0
 
+$headerSeen = $false
 for ($i = $start; $i -lt $end; $i++) {
     $line = $lines[$i]
     if ($line -notmatch '^\s*\|') { continue }
-    if ($line -match '^\s*\|\s*-{2,}') { continue }
+    if ($line -match '^\s*\|[\s:\|-]*-[\s:\|-]*$') { continue }
+    if (-not $headerSeen) { $headerSeen = $true; continue }
     $rows++
     foreach ($m in [regex]::Matches($line, '`([^`]+)`')) {
         $rel = $m.Groups[1].Value.Trim()
