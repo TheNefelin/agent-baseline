@@ -56,7 +56,7 @@ Historial en `CHANGELOG.md` y `archive/DEVELOPMENT-2026-12-10-full.md`; aquí so
 | Comando | Qué hace |
 |---|---|
 | `-Project <ruta>` | Copia `.baseline/`, manifiesto, puntero `AGENTS.md` y `.gitignore`. |
-| `-Target <cliente>` | `none` (defecto), `opencode`, `cline` o `kilo`. |
+| `-Target <cliente>` | Uno o varios por coma: `none` (defecto), `opencode`, `cline`, `kilo`. |
 | `-Workspace <ruta>` | Fusiona el bloque de ruteo en `AGENTS.md`, crea `DEVELOPMENT.md` si falta y escribe manifiesto de workspace; no copia skills. |
 | `-Update` | Refresca el conjunto declarado; retira el target anterior. |
 | `-Doctor` | Hashes, puntero, target, skills y adaptadores. |
@@ -90,18 +90,16 @@ Fuente única `.baseline/skills/`; enlaces en `.agents/skills/` (y `.clinerules/
 - `budget.ps1`: tokens por skill y por description.
 - `memory.ps1`: rutas del mapa que no existen.
 - `sync.ps1`: deriva de las copias espejo.
-- `test.ps1`: tests de integración del instalador (37 casos).
+- `test.ps1`: tests de integración del instalador (39 casos).
 
 ## Estado verificado
 
-- `tools/verify.ps1` en verde: check, budget, memory, sync y 37/37 casos del instalador.
+- `tools/verify.ps1` en verde: check, budget, memory, sync y 39/39 casos del instalador.
 - **Sin verificar**: carga real de `opencode.json`, punteros y adaptadores por sus clientes; `-Workspace` en un workspace real; ejecución nativa en Linux/macOS.
 
 ## Pendientes
 
 1. Modo global versionado con manifiesto por proyecto.
 2. `fleet status`/`fleet update` para >10 proyectos con `track`/`pin`/`window` y `-Canary`.
-3. `ui-ux-mockup`: evaluar dividir su cuerpo largo.
-4. Revisar profundidad de `aws`, `azure` y `oci`.
-5. Verificar en runtime `opencode.json` y adaptadores.
-6. Multi-target (`-Target` como lista).
+3. Revisar profundidad de `aws`, `azure` y `oci`.
+4. Verificar en runtime `opencode.json` y adaptadores.

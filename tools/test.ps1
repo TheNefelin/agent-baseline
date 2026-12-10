@@ -396,6 +396,33 @@ try {
         if (-not (Test-Path -LiteralPath (Join-Path $foreign 'ajeno.txt'))) { throw "Piso el adaptador ajeno" }
     }
 
+    Test-Case "Multi-target: instala opencode + cline y -Doctor en verde" {
+        $proj = Join-Path $temp 'p-multi'
+        New-Item -ItemType Directory -Force -Path $proj | Out-Null
+        & $Install -Project $proj -Skills angular -Target 'opencode,cline' -Force | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "Fallo la instalacion multi-target" }
+        if (-not (Test-Path (Join-Path $proj 'opencode.json'))) { throw "Falta opencode.json" }
+        if (-not (Test-Path (Join-Path $proj '.clinerules/agent-baseline.md'))) { throw "Falta el puntero de Cline" }
+        $m = [System.IO.File]::ReadAllText((Join-Path $proj '.baseline.json')) | ConvertFrom-Json
+        $tg = @(@($m.targets) | Where-Object { $_ })
+        if ($tg -notcontains 'opencode' -or $tg -notcontains 'cline') { throw ("targets del manifiesto: {0}" -f ($tg -join ',')) }
+        $r = Invoke-InstallChild -CliArgs @('-Project', $proj, '-Doctor')
+        if ($r.ExitCode -ne 0) { throw ("-Doctor fallo: {0}" -f $r.Output) }
+    }
+
+    Test-Case "Multi-target: -Update a none retira ambos targets" {
+        $proj = Join-Path $temp 'p-multi2'
+        New-Item -ItemType Directory -Force -Path $proj | Out-Null
+        & $Install -Project $proj -Skills angular -Target 'opencode,cline' -Force | Out-Null
+        & $Install -Project $proj -Update -Target none -Force | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "Fallo -Update a none" }
+        if (Test-Path (Join-Path $proj 'opencode.json')) { throw "Quedo opencode.json" }
+        if (Test-Path (Join-Path $proj '.clinerules/agent-baseline.md')) { throw "Quedo el puntero de Cline" }
+        $m2 = [System.IO.File]::ReadAllText((Join-Path $proj '.baseline.json')) | ConvertFrom-Json
+        $tg2 = @(@($m2.targets) | Where-Object { $_ })
+        if ($tg2 -notcontains 'none') { throw "El manifiesto no declara none" }
+    }
+
     Test-Case "Las plantillas del catalogo son validas" {
         $tplDir = Join-Path $Root 'templates'
         $md = @(Get-ChildItem -LiteralPath $tplDir -Filter *.md -File)

@@ -13,7 +13,9 @@ Criterio de versión:
 ### Agregado
 - Workspace con manifiesto propio (`.baseline.json`, `mode: "workspace"`): bloque gestionado en `AGENTS.md` fusionado por marcadores, `-Update`, `-Doctor`, `-Uninstall` y `-WhatIf` en la raíz. `DEVELOPMENT.md` se crea si falta y nunca se pisa; no se copian skills.
 - Validación de plantillas antes de copiarlas: existencia, contenido no vacío y JSON válido para `opencode.json`.
-- 6 casos de integración de workspace y 1 de validación de plantillas (37 en total).
+- `-Target` acepta varios clientes separados por coma (`opencode,cline`), con retiro selectivo de los targets que dejan de declararse.
+- `ui-ux-mockup`: la Fase 5 (movimiento, medios, accesibilidad) se movió a `references/movimiento-medios.md`; el cuerpo baja de 270 a 238 líneas.
+- 6 casos de integración de workspace, 2 de multi-target y 1 de validación de plantillas (39 en total).
 
 ### Corregido
 - Frescura revalidada contra fuentes oficiales: `dotnet` (.NET 11 STS; soporte hasta 2028-11-14), `angular` (22.3.3), `fastapi` (FastAPI 0.167.0, SQLAlchemy 2.1.10, Pydantic 2.14.4, httpx 0.29.0, PostgreSQL 19, Python 3.15), `astro` (7.5.0), `github-actions` (Node 26 LTS), `aws` y `oci` (fechas de verificación), `podcast-video` (DaVinci Resolve 21.2.1, FFmpeg 9.1, HandBrake 1.11.2).

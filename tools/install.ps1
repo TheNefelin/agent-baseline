@@ -38,7 +38,7 @@ param(
     [string]$Project,
     [string]$Workspace,
     [string[]]$Skills,
-    [string]$Target = 'none',
+    [string[]]$Target = 'none',
     [ValidateSet('auto','project','workspace')]
     [string]$Mode = 'auto',
     [switch]$Update,
@@ -143,6 +143,15 @@ function Assert-Target {
     if ($valid -notcontains $Value) {
         Fail ("Target desconocido: {0}. Validos: {1}" -f $Value, ($valid -join ', '))
     }
+}
+
+function Normalize-Targets {
+    param([string[]]$Values)
+    $list = @(@($Values) | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } |
+        Where-Object { $_ } | Select-Object -Unique)
+    if ($list.Count -eq 0) { $list = @('none') }
+    if ($list.Count -gt 1) { $list = @($list | Where-Object { $_ -ne 'none' }) }
+    return $list
 }
 
 function Detect-Skills {
@@ -618,8 +627,9 @@ function Install-Project {
     # Ruta absoluta: las APIs .NET de escritura no siguen la ubicacion de PowerShell.
     $Path = (Resolve-Path -LiteralPath $Path).Path
     $SkillList = @((@($CoreSkills) + @($SkillList)) | Where-Object { $_ } | Select-Object -Unique)
+    $Target = @(Normalize-Targets $Target)
     Assert-Skills -SkillList $SkillList
-    Assert-Target -Value $Target
+    foreach ($t in $Target) { Assert-Target -Value $t }
     $payload = Join-Path $Path $PayloadDir
     $manifestPath = Join-Path $Path $ManifestName
     $backupDir = New-BackupDir -Path $Path
@@ -635,7 +645,7 @@ function Install-Project {
     Write-Host ("Proyecto : {0}" -f $Path)
     Write-Host ("Version  : {0}" -f $Version)
     Write-Host ("Skills   : {0}" -f ($SkillList -join ', '))
-    Write-Host ("Target   : {0}" -f $Target)
+    Write-Host ("Target   : {0}" -f ($Target -join ', '))
 
     if ($WhatIf) {
         Write-Host ""
@@ -652,11 +662,13 @@ function Install-Project {
         Write-Host ("  escribir {0}" -f $ManifestName)
         Write-Host "  crear o fusionar AGENTS.md en la raiz"
         Write-Host "  agregar .baseline-backup/ a .gitignore"
-        if ($Target -eq 'opencode') { Write-Host "  crear o fusionar opencode.json" }
-        elseif ($Target -eq 'cline' -or $Target -eq 'kilo') {
-            $rel = '.clinerules/agent-baseline.md'
-            if ($Target -eq 'kilo') { $rel = '.kilocode/rules/agent-baseline.md' }
-            Write-Host ("  crear o fusionar {0}" -f $rel)
+        foreach ($t in $Target) {
+            if ($t -eq 'opencode') { Write-Host "  crear o fusionar opencode.json" }
+            elseif ($t -eq 'cline' -or $t -eq 'kilo') {
+                $rel = '.clinerules/agent-baseline.md'
+                if ($t -eq 'kilo') { $rel = '.kilocode/rules/agent-baseline.md' }
+                Write-Host ("  crear o fusionar {0}" -f $rel)
+            }
         }
         return
     }
@@ -693,7 +705,7 @@ function Install-Project {
     # Adaptadores de descubrimiento (gitignored): materializados desde .baseline/skills
     $agentsSkillsDir = Join-Path $Path '.agents/skills'
     Sync-AdapterSkills -SourceDir $skillsDst -DestDir $agentsSkillsDir -Declared $SkillList
-    if ($Target -eq 'cline') {
+    if ($Target -contains 'cline') {
         $clineSkillsDir = Join-Path $Path '.clinerules/skills'
         Sync-AdapterSkills -SourceDir $skillsDst -DestDir $clineSkillsDir -Declared $SkillList
     }
@@ -711,8 +723,8 @@ function Install-Project {
         Copy-Item -LiteralPath $tplSession -Destination $sessionFile -Force
     }
 
-    $targetState = 'none'
-    $targetLabel = 'cliente'
+    $targetStates = @()
+    $targetLabels = @()
     $targetCreated = $false
     $targetPermissionsAdded = $false
     $targetFiles = @()
@@ -725,8 +737,10 @@ function Install-Project {
         if ($prev.PSObject.Properties['targetFiles']) { $prevTargetFiles = @(@($prev.targetFiles) | Where-Object { $_ }) }
     }
 
-    if ($Update -and $prev -ne $null -and ($prevTargets -notcontains $Target)) {
-        if ($prevTargets -contains 'opencode') {
+    $newTargets = @($Target | Where-Object { $_ -ne 'none' })
+    $removedTargets = @($prevTargets | Where-Object { $newTargets -notcontains $_ })
+    if ($Update -and $prev -ne $null -and $removedTargets.Count -gt 0) {
+        if ($removedTargets -contains 'opencode') {
             $oldCfg = Join-Path $Path 'opencode.json'
             if (Test-Path -LiteralPath $oldCfg) {
                 Backup-File -Path $oldCfg -BackupDir $backupDir
@@ -759,7 +773,11 @@ function Install-Project {
             }
             $targetPermissionsAdded = $false
         }
+        $newPointerRels = @()
+        if ($newTargets -contains 'cline') { $newPointerRels += '.clinerules/agent-baseline.md' }
+        if ($newTargets -contains 'kilo') { $newPointerRels += '.kilocode/rules/agent-baseline.md' }
         foreach ($rel in $prevTargetFiles) {
+            if ($newPointerRels -contains $rel) { continue }
             $oldPointer = Join-Path $Path ($rel -replace '[\\/]', [IO.Path]::DirectorySeparatorChar)
             if (Test-Path -LiteralPath $oldPointer) {
                 Backup-File -Path $oldPointer -BackupDir $backupDir
@@ -767,8 +785,8 @@ function Install-Project {
             }
         }
         $knownPointers = @()
-        if ($prevTargets -contains 'cline') { $knownPointers += '.clinerules/agent-baseline.md' }
-        if ($prevTargets -contains 'kilo') { $knownPointers += '.kilocode/rules/agent-baseline.md' }
+        if ($removedTargets -contains 'cline') { $knownPointers += '.clinerules/agent-baseline.md' }
+        if ($removedTargets -contains 'kilo') { $knownPointers += '.kilocode/rules/agent-baseline.md' }
         foreach ($rel in $knownPointers) {
             $oldPointer = Join-Path $Path ($rel -replace '[\\/]', [IO.Path]::DirectorySeparatorChar)
             if (Test-Path -LiteralPath $oldPointer) {
@@ -776,39 +794,49 @@ function Install-Project {
                 Remove-PointerFile -Path $oldPointer -Label $rel
             }
         }
+        if ($removedTargets -contains 'cline') {
+            Remove-AdapterSkills -DestDir (Join-Path $Path '.clinerules/skills') -Declared $SkillList
+        }
     }
 
-    if ($Target -eq 'opencode') {
-        $targetLabel = 'opencode.json'
-        $cfgPath = Join-Path $Path 'opencode.json'
-        $hadPermissions = $false
-        if (Test-Path -LiteralPath $cfgPath) {
-            try { $existingCfg = [System.IO.File]::ReadAllText($cfgPath) | ConvertFrom-Json; $hadPermissions = [bool]$existingCfg.PSObject.Properties['permissions'] } catch { $hadPermissions = $false }
-        } else {
-            $targetCreated = $true
+    foreach ($t in $Target) {
+        if ($t -eq 'none') {
+            $targetLabels += 'cliente'
+            $targetStates += 'none'
+            continue
         }
-        if (-not $hadPermissions) { $targetPermissionsAdded = $true }
-        Backup-File -Path $cfgPath -BackupDir $backupDir
-        $targetState = Merge-OpenCode -ProjectPath $Path
-    }
-    elseif ($Target -eq 'cline' -or $Target -eq 'kilo') {
-        $rel = '.clinerules/agent-baseline.md'
-        if ($Target -eq 'kilo') { $rel = '.kilocode/rules/agent-baseline.md' }
-        $pointerPath = Join-Path $Path ($rel -replace '[\\/]', [IO.Path]::DirectorySeparatorChar)
-        $existingPointer = ''
-        if (Test-Path -LiteralPath $pointerPath) {
-            Backup-File -Path $pointerPath -BackupDir $backupDir
-            try { $existingPointer = [System.IO.File]::ReadAllText($pointerPath) } catch { $existingPointer = '' }
+        if ($t -eq 'opencode') {
+            $targetLabels += 'opencode.json'
+            $cfgPath = Join-Path $Path 'opencode.json'
+            $hadPermissions = $false
+            if (Test-Path -LiteralPath $cfgPath) {
+                try { $existingCfg = [System.IO.File]::ReadAllText($cfgPath) | ConvertFrom-Json; $hadPermissions = [bool]$existingCfg.PSObject.Properties['permissions'] } catch { $hadPermissions = $false }
+            } else {
+                $targetCreated = $true
+            }
+            if (-not $hadPermissions) { $targetPermissionsAdded = $true }
+            Backup-File -Path $cfgPath -BackupDir $backupDir
+            $targetStates += (Merge-OpenCode -ProjectPath $Path)
+            continue
         }
-        New-Item -ItemType Directory -Force -Path (Split-Path $pointerPath -Parent) | Out-Null
-        $body = Get-PointerBody -Header 'Reglas del proyecto' -SkillList $SkillList
-        Write-Utf8 $pointerPath (Merge-MarkedBlock -Existing $existingPointer -Body $body)
-        $targetFiles += $rel
-        $targetLabel = $rel
-        $targetState = 'puntero'
-    }
-    elseif ($Target -ne 'none') {
-        Fail "Target desconocido: $Target. Validos: opencode, cline, kilo, none."
+        if ($t -eq 'cline' -or $t -eq 'kilo') {
+            $rel = '.clinerules/agent-baseline.md'
+            if ($t -eq 'kilo') { $rel = '.kilocode/rules/agent-baseline.md' }
+            $pointerPath = Join-Path $Path ($rel -replace '[\\/]', [IO.Path]::DirectorySeparatorChar)
+            $existingPointer = ''
+            if (Test-Path -LiteralPath $pointerPath) {
+                Backup-File -Path $pointerPath -BackupDir $backupDir
+                try { $existingPointer = [System.IO.File]::ReadAllText($pointerPath) } catch { $existingPointer = '' }
+            }
+            New-Item -ItemType Directory -Force -Path (Split-Path $pointerPath -Parent) | Out-Null
+            $body = Get-PointerBody -Header 'Reglas del proyecto' -SkillList $SkillList
+            Write-Utf8 $pointerPath (Merge-MarkedBlock -Existing $existingPointer -Body $body)
+            $targetFiles += $rel
+            $targetLabels += $rel
+            $targetStates += 'puntero'
+            continue
+        }
+        Fail "Target desconocido: $t. Validos: opencode, cline, kilo, none."
     }
 
     if (Add-GitIgnoreEntry -Path $Path -BackupDir $backupDir) {
@@ -845,7 +873,7 @@ function Install-Project {
     Write-Host ("  {0}/AGENTS.md" -f $PayloadDir)
     Write-Host ("  {0}/skills/{1}" -f $PayloadDir, ($SkillList -join ','))
     Write-Host ("  {0}" -f $ManifestName)
-    Write-Host ("  {0}: {1}" -f $targetLabel, $targetState)
+    Write-Host ("  {0}: {1}" -f ($targetLabels -join ', '), ($targetStates -join ', '))
     Write-Host "Abre el agente dentro del proyecto para que lea AGENTS.md."
 }
 
@@ -1417,9 +1445,9 @@ if ($Update) {
     if ($mPrev -eq $null) { Fail "Manifiesto corrupto o ilegible" }
     if (-not $Skills -or $Skills.Count -eq 0) { $Skills = @(@($mPrev.skills) | Where-Object { $_ }) }
     if (-not $PSBoundParameters.ContainsKey('Target') -and $mPrev.PSObject.Properties['targets']) {
-        $Target = @(@($mPrev.targets) | Where-Object { $_ })[0]
+        $Target = @(@($mPrev.targets) | Where-Object { $_ })
     }
-    Write-Host ("Manifiesto: v{0}, skills [{1}], target {2}" -f $mPrev.baselineVersion, (@($Skills) -join ','), $Target) -ForegroundColor Cyan
+    Write-Host ("Manifiesto: v{0}, skills [{1}], target {2}" -f $mPrev.baselineVersion, (@($Skills) -join ','), (@($Target) -join ',')) -ForegroundColor Cyan
 }
 
 if ($Mode -eq 'auto' -and -not $Project -and -not $Workspace -and -not $WhatIf) {
