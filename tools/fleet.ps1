@@ -26,6 +26,9 @@ try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}
 
 $Install = Join-Path $PSScriptRoot 'install.ps1'
 if (-not (Test-Path -LiteralPath $Install)) { throw "No encuentro install.ps1 junto a fleet.ps1" }
+# En Linux no existe 'powershell' (solo pwsh): usa el ejecutable que corre este script.
+$ShellExe = if ($env:OS -eq 'Windows_NT') { 'powershell' } else { 'pwsh' }
+try { $shellPath = (Get-Process -Id $PID).Path; if ($shellPath) { $ShellExe = $shellPath } } catch {}
 $CatalogVersion = ([System.IO.File]::ReadAllText((Join-Path (Split-Path $PSScriptRoot -Parent) 'VERSION'))).Trim()
 $Root = (Resolve-Path -LiteralPath $Root).Path
 
@@ -105,7 +108,7 @@ foreach ($p in $eligible) {
     if ($WhatIf) { Write-Host "  plan: install.ps1 -Project <ruta> -Update" -ForegroundColor Yellow; continue }
     $cliArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $Install, '-Project', $p.Path, '-Update')
     if ($p.Mode -eq 'global' -and $p.GlobalRoot) { $cliArgs += @('-GlobalPath', $p.GlobalRoot) }
-    & powershell @cliArgs
+    & $ShellExe @cliArgs
     if ($LASTEXITCODE -ne 0) { $failed++; Write-Host ("  FALLO en {0}" -f $p.Name) -ForegroundColor Red }
 }
 if ($failed -gt 0) { Write-Host ("Fleet: {0} fallo(s)" -f $failed) -ForegroundColor Red; exit 1 }

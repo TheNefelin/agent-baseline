@@ -25,6 +25,7 @@ Criterio de versión:
 - `podcast-video`: la versión Free sí incluye colaboración multiusuario, HDR grading, subida a YouTube/Vimeo/X y render 4K; corregido contra Blackmagic.
 - `docker`: .NET 9 STS terminó soporte el 2026-11-10 (figuraba 2026-05-12); .NET 8 también.
 - Modo global: el puntero `AGENTS.md` declara la versión global fijada, no la del catálogo desde el que corre el instalador.
+- `fleet.ps1` y `test.ps1` usan el ejecutable del host (`pwsh` en Linux) en vez de `powershell`, que no existe fuera de Windows.
 
 ## [0.7.4] - 2026-12-10
 

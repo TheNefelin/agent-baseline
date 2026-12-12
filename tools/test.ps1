@@ -25,7 +25,7 @@ function Test-Case {
 
 # Las pruebas de exit != 0 corren el instalador en un proceso hijo: asi el 'exit'
 # del script no compite con el flujo de este archivo.
-$ShellExe = 'powershell'
+$ShellExe = if ($env:OS -eq 'Windows_NT') { 'powershell' } else { 'pwsh' }
 try { $shellPath = (Get-Process -Id $PID).Path; if ($shellPath) { $ShellExe = $shellPath } } catch {}
 
 function Invoke-InstallChild {
