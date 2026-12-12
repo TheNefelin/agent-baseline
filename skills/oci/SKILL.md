@@ -7,7 +7,7 @@ description: "Oracle Cloud (OCI) con foco en Always Free: instancias Ampere, red
 
 > Despliegue en Oracle Cloud Infrastructure con la particularidad de que su **Always Free es generoso pero estricto**: si excedes los límites, los recursos se terminan. Anti-patrones y patrones.
 
-**Referencias** (se leen bajo demanda, rutas relativas a esta skill): `references/always-free.md` (límites, cambio de 2026, reclamo por inactividad y costes si sales de free), `references/consola.md` (mapa de la consola: dónde viven red, storage, IPs y costes, y el gotcha de firewall/Docker).
+**Referencias** (se leen bajo demanda, rutas relativas a esta skill): `references/always-free.md` (límites, cambio de 2026, reclamo por inactividad y costes si sales de free), `references/arquitectura-seguridad.md` (red, identidad, Vault, backups y anti-patrones), `references/consola.md` (mapa de la consola: dónde viven red, storage, IPs y costes, y el gotcha de firewall/Docker).
 
 ## Cuándo NO usar
 
