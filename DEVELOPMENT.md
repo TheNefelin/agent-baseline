@@ -92,14 +92,14 @@ Fuente única `.baseline/skills/`; enlaces en `.agents/skills/` (y `.clinerules/
 - `budget.ps1`: tokens por skill y por description.
 - `memory.ps1`: rutas del mapa que no existen.
 - `sync.ps1`: deriva de las copias espejo.
-- `test.ps1`: tests de integración del instalador (43 casos).
+- `test.ps1`: tests de integración del instalador (44 casos).
+- `fleet.ps1`: estado y actualización por lotes de proyectos (`-Canary`, `-Window`, `-WhatIf`).
 
 ## Estado verificado
 
-- `tools/verify.ps1` en verde: check, budget, memory, sync y 43/43 casos del instalador.
+- `tools/verify.ps1` en verde: check, budget, memory, sync y 44/44 casos del instalador.
 - **Sin verificar**: carga real de `opencode.json`, punteros y adaptadores por sus clientes; `-Workspace` en un workspace real; ejecución nativa en Linux/macOS.
 
 ## Pendientes
 
-1. `fleet status`/`fleet update` para >10 proyectos con `track`/`pin`/`window` y `-Canary`.
-2. Verificar en real: `opencode.json`/adaptadores por cliente, workspace multi-proyecto, global con `$HOME`, `-CheckUpdate` remoto y Linux/macOS.
+1. Verificar en real: `opencode.json`/adaptadores por cliente, workspace multi-proyecto, global con `$HOME`, `-CheckUpdate` remoto y Linux/macOS.

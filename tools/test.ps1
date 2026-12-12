@@ -481,6 +481,30 @@ try {
         if (Test-Path (Join-Path $proj '.baseline')) { throw "Quedo el baseline del proyecto" }
     }
 
+    Test-Case "Fleet: detecta atrasados y -Canary actualiza solo el elegido" {
+        $g = Join-Path $temp 'fleet-global'
+        & $Install -Global -GlobalPath $g -Skills angular -Force | Out-Null
+        $ws = Join-Path $temp 'fleet-ws'
+        $p1 = Join-Path $ws 'proj-a'
+        $p2 = Join-Path $ws 'proj-b'
+        New-Item -ItemType Directory -Force -Path $p1, $p2 | Out-Null
+        & $Install -Project $p1 -Mode global -GlobalPath $g -Skills angular -Force | Out-Null
+        & $Install -Project $p2 -Mode global -GlobalPath $g -Skills angular -Force | Out-Null
+        foreach ($p in @($p1, $p2)) {
+            $mp = Join-Path $p '.baseline.json'
+            $j = [System.IO.File]::ReadAllText($mp) | ConvertFrom-Json
+            $j.baselineVersion = '0.0.1'
+            [System.IO.File]::WriteAllText($mp, ($j | ConvertTo-Json -Depth 6), $Utf8)
+        }
+        $fleet = Join-Path $Root 'tools\fleet.ps1'
+        & $fleet -Root $ws -Update -Canary 'proj-a' | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "Fallo fleet" }
+        $a = [System.IO.File]::ReadAllText((Join-Path $p1 '.baseline.json')) | ConvertFrom-Json
+        $b = [System.IO.File]::ReadAllText((Join-Path $p2 '.baseline.json')) | ConvertFrom-Json
+        if ($a.baselineVersion -eq '0.0.1') { throw "No actualizo el canary" }
+        if ($b.baselineVersion -ne '0.0.1') { throw "Actualizo fuera del canary" }
+    }
+
     Test-Case "Las plantillas del catalogo son validas" {
         $tplDir = Join-Path $Root 'templates'
         $md = @(Get-ChildItem -LiteralPath $tplDir -Filter *.md -File)
