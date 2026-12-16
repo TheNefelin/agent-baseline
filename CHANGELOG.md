@@ -8,6 +8,16 @@ Criterio de versión:
 - **Minor**: skill nueva o ampliada.
 - **Patch**: correcciones de texto, frescura, typos.
 
+## [0.8.1] - 2026-12-16
+
+### Agregado
+- `tools/bump.ps1`: sube `VERSION` con cascada semver (`-Patch`/`-Minor`/`-Major`), resetea los números inferiores y prepara la entrada del `CHANGELOG.md`.
+- `CONTRIBUTING.md`: política de versiones del catálogo.
+- `angular`: una entidad con endpoints, ruta y CRUD propios es feature propia aunque otra feature la consuma; un catálogo interno de un solo consumidor vive en su feature; el front espeja los módulos del backend.
+
+### Corregido
+- `DEVELOPMENT.md`: `bump.ps1` documentado y pendientes de verificación consolidados.
+
 ## [0.8.0] - 2026-12-10
 
 ### Agregado
