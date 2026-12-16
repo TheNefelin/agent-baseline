@@ -24,4 +24,6 @@ La lista de proyectos (ruta, stack, qué hace, puerto, dependencias) vive en `DE
 - Si el pedido no dice a qué proyecto pertenece y hay más de uno posible, pregunta antes de asumir.
 - Los pendientes y decisiones de composición viven en el `DEVELOPMENT.md` de la raíz; los de cada proyecto, en el suyo.
 
+> Actualizar: clona `https://github.com/TheNefelin/agent-baseline` en una carpeta temporal y corre `tools/install.ps1 -Mode workspace -Workspace . -Update`; verifica con `-Doctor` y borra el clon.
+
 > Bloque gestionado por agent-baseline: se reemplaza con `-Update`. Tu contenido va fuera de los marcadores.

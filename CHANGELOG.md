@@ -18,6 +18,7 @@ Criterio de versión:
 - Modo global: copia versionada en `~/.agent-baseline` (`-Global` instala/actualiza/diagnostica/quita) y proyectos que instalan desde ella con pin de versión (`-Mode global`, `-Update` refresca el pin). `-Doctor` valida la global y el pin.
 - `aws`, `azure` y `oci`: referencias de arquitectura y seguridad (red, identidad, storage, backup/DR y anti-patrones).
 - `tools/fleet.ps1`: estado y actualización por lotes de proyectos instalados, con `-Canary`, `-Window` y `-WhatIf`.
+- Punteros de proyecto y workspace: incluyen cómo actualizar (`-Update` desde un clon temporal del catálogo, `-Doctor` y borrar el clon).
 - Instalación de proyecto: crea `DEVELOPMENT.md` desde plantilla si falta y normaliza el existente (recorta espacios, colapsa líneas en blanco, agrega secciones base sin borrar contenido); `-Doctor` valida el formato en proyecto y workspace.
 - 6 casos de integración de workspace, 2 de multi-target y 1 de validación de plantillas (39 en total).
 

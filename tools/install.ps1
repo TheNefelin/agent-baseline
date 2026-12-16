@@ -586,7 +586,8 @@ function Get-PointerBody {
         $skillsLine = "`n> Sin skills instaladas: solo aplican las reglas de ``.baseline/AGENTS.md``."
     }
     $critical = "`n> Reglas criticas (no negociables): no ejecutar ``git commit/push/add``, no leer ``.env`` real, no ``DROP``/``TRUNCATE``/``DELETE`` masivo. Si una tarea las requiere, detente y consulta."
-    return ("# $Header" + "`n`n> Las reglas de este proyecto viven en ``.baseline/AGENTS.md``. Leelas antes de tocar codigo." + $skillsLine + $critical + "`n> Instalado con agent-baseline $VersionText. No edites este bloque: edita ``.baseline/AGENTS.md``.")
+    $updateLine = "`n> Actualizar: clona ``https://github.com/TheNefelin/agent-baseline`` en una carpeta temporal y corre ``tools/install.ps1 -Project . -Update``; verifica con ``-Doctor`` y borra el clon."
+    return ("# $Header" + "`n`n> Las reglas de este proyecto viven en ``.baseline/AGENTS.md``. Leelas antes de tocar codigo." + $skillsLine + $critical + $updateLine + "`n> Instalado con agent-baseline $VersionText. No edites este bloque: edita ``.baseline/AGENTS.md``.")
 }
 
 function Merge-MarkedBlock {

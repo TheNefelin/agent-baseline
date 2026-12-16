@@ -124,6 +124,7 @@ try {
         if ($t3 -notmatch 'Skills instaladas') { throw "El puntero no declara skills" }
         if ($t3 -notmatch 'angular' -or $t3 -notmatch 'sql') { throw "El puntero no lista las skills declaradas" }
         if ($t3 -notmatch '\.baseline/skills') { throw "El puntero no indica donde viven" }
+        if ($t3 -notmatch 'Actualizar:') { throw "El puntero no indica como actualizar" }
     }
 
     Test-Case "-Update refresca la lista de skills del puntero" {
