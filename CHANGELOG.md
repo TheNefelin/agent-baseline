@@ -8,6 +8,14 @@ Criterio de versión:
 - **Minor**: skill nueva o ampliada.
 - **Patch**: correcciones de texto, frescura, typos.
 
+## [0.8.2] - 2026-12-16
+
+### Agregado
+- Workspace: `-Update` actualiza también los subproyectos con baseline (omite los que son workspace anidado).
+
+### Corregido
+- Paso de argumentos al script hijo con splat de hashtable (antes llegaban posicionales).
+
 ## [0.8.1] - 2026-12-16
 
 ### Agregado

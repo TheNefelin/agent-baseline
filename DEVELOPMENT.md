@@ -92,13 +92,13 @@ Fuente única `.baseline/skills/`; enlaces en `.agents/skills/` (y `.clinerules/
 - `budget.ps1`: tokens por skill y por description.
 - `memory.ps1`: rutas del mapa que no existen.
 - `sync.ps1`: deriva de las copias espejo.
-- `test.ps1`: tests de integración del instalador (46 casos).
+- `test.ps1`: tests de integración del instalador (47 casos).
 - `fleet.ps1`: estado y actualización por lotes de proyectos (`-Canary`, `-Window`, `-WhatIf`).
 - `bump.ps1`: sube `VERSION` con cascada semver y prepara la entrada del `CHANGELOG.md`.
 
 ## Estado verificado
 
-- `tools/verify.ps1` en verde: check, budget, memory, sync y 46/46 casos del instalador.
+- `tools/verify.ps1` en verde: check, budget, memory, sync y 47/47 casos del instalador.
 - **Sin verificar**: clientes reales (`opencode.json`, punteros, adaptadores), workspace multi-proyecto y Linux/macOS.
 
 ## Pendientes

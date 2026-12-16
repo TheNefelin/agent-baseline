@@ -602,6 +602,22 @@ try {
         if ($t -notmatch 'Nota propia') { throw "Se perdio contenido propio" }
     }
 
+    Test-Case "Workspace: -Update actualiza los subproyectos" {
+        $ws = Join-Path $temp 'ws7'
+        New-Item -ItemType Directory -Force -Path $ws | Out-Null
+        & $Install -Mode workspace -Workspace $ws -Force | Out-Null
+        $child = Join-Path $ws 'sub'
+        New-Item -ItemType Directory -Force -Path $child | Out-Null
+        & $Install -Project $child -Skills angular -Target none -Force | Out-Null
+        $cm = Join-Path $child '.baseline.json'
+        $j = [System.IO.File]::ReadAllText($cm) | ConvertFrom-Json
+        $j.baselineVersion = '0.0.1'
+        [System.IO.File]::WriteAllText($cm, ($j | ConvertTo-Json -Depth 6), $Utf8)
+        & $Install -Mode workspace -Workspace $ws -Update -Force | Out-Null
+        $j2 = [System.IO.File]::ReadAllText($cm) | ConvertFrom-Json
+        if ($j2.baselineVersion -eq '0.0.1') { throw "No actualizo el subproyecto" }
+    }
+
     Test-Case "Workspace: -WhatIf no escribe nada" {
         $ws = Join-Path $temp 'ws6'
         New-Item -ItemType Directory -Force -Path $ws | Out-Null

@@ -1190,6 +1190,25 @@ function Install-Workspace {
     Write-Host ("  DEVELOPMENT.md: {0}" -f $devState)
     Write-Host ("  {0}: manifiesto de workspace" -f $ManifestName)
     Write-Host "  Sin skills en la raiz: instala por subproyecto con -Mode project -Project <subproyecto>." -ForegroundColor Cyan
+
+    # -Update del workspace tambien refresca los subproyectos ya instalados.
+    if ($UpdateOnly) {
+        $children = @(Get-ChildItem -LiteralPath $Path -Directory | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName $ManifestName) })
+        $projects = @($children | Where-Object { (Get-ManifestMode -Path $_.FullName) -ne 'workspace' })
+        if ($projects.Count -gt 0) {
+            Write-Host ""
+            Write-Host ("Subproyectos a actualizar: {0}" -f $projects.Count) -ForegroundColor Cyan
+            $failed = 0
+            foreach ($c in $projects) {
+                Write-Host ("  actualizar {0}" -f $c.Name) -ForegroundColor White
+                $childArgs = @{ Project = $c.FullName; Update = $true }
+                if ($GlobalPath) { $childArgs.GlobalPath = $GlobalPath }
+                & $PSCommandPath @childArgs
+                if ($LASTEXITCODE -ne 0) { $failed++ }
+            }
+            if ($failed -gt 0) { Fail ("{0} subproyecto(s) no se pudieron actualizar." -f $failed) }
+        }
+    }
 }
 
 function Test-WorkspaceDoctor {
