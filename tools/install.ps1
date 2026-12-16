@@ -50,6 +50,7 @@ param(
     [switch]$DryRun,
     [switch]$ListSkills,
     [switch]$CheckUpdate,
+    [switch]$SelfUpdate,
     [string]$UpdateSource = 'https://raw.githubusercontent.com/TheNefelin/agent-baseline/main/VERSION',
     [switch]$Force
 )
@@ -586,7 +587,7 @@ function Get-PointerBody {
         $skillsLine = "`n> Sin skills instaladas: solo aplican las reglas de ``.baseline/AGENTS.md``."
     }
     $critical = "`n> Reglas criticas (no negociables): no ejecutar ``git commit/push/add``, no leer ``.env`` real, no ``DROP``/``TRUNCATE``/``DELETE`` masivo. Si una tarea las requiere, detente y consulta."
-    $updateLine = "`n> Actualizar: clona ``https://github.com/TheNefelin/agent-baseline`` en una carpeta temporal y corre ``tools/install.ps1 -Project . -Update``; verifica con ``-Doctor`` y borra el clon."
+    $updateLine = "`n> Actualizar: clona ``https://github.com/TheNefelin/agent-baseline`` en una carpeta temporal y corre ``powershell -ExecutionPolicy Bypass -File tools/install.ps1 -Project . -Update``; verifica con ``-Doctor`` y borra el clon."
     return ("# $Header" + "`n`n> Las reglas de este proyecto viven en ``.baseline/AGENTS.md``. Leelas antes de tocar codigo." + $skillsLine + $critical + $updateLine + "`n> Instalado con agent-baseline $VersionText. No edites este bloque: edita ``.baseline/AGENTS.md``.")
 }
 
@@ -1189,13 +1190,16 @@ function Install-Workspace {
     Write-Host ("  AGENTS.md: bloque de ruteo {0}" -f $agentsState)
     Write-Host ("  DEVELOPMENT.md: {0}" -f $devState)
     Write-Host ("  {0}: manifiesto de workspace" -f $ManifestName)
-    Write-Host "  Sin skills en la raiz: instala por subproyecto con -Mode project -Project <subproyecto>." -ForegroundColor Cyan
 
-    # -Update del workspace tambien refresca los subproyectos ya instalados.
-    if ($UpdateOnly) {
+    if (-not $UpdateOnly) {
+        Write-Host "  Sin skills en la raiz: instala por subproyecto con -Mode project -Project <subproyecto>." -ForegroundColor Cyan
+    } else {
+        # -Update del workspace tambien refresca los subproyectos ya instalados.
         $children = @(Get-ChildItem -LiteralPath $Path -Directory | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName $ManifestName) })
         $projects = @($children | Where-Object { (Get-ManifestMode -Path $_.FullName) -ne 'workspace' })
-        if ($projects.Count -gt 0) {
+        if ($projects.Count -eq 0) {
+            Write-Host "  Sin subproyectos instalados que actualizar." -ForegroundColor Cyan
+        } else {
             Write-Host ""
             Write-Host ("Subproyectos a actualizar: {0}" -f $projects.Count) -ForegroundColor Cyan
             $failed = 0
@@ -1207,6 +1211,7 @@ function Install-Workspace {
                 if ($LASTEXITCODE -ne 0) { $failed++ }
             }
             if ($failed -gt 0) { Fail ("{0} subproyecto(s) no se pudieron actualizar." -f $failed) }
+            Write-Host ("Subproyectos actualizados: {0}" -f $projects.Count) -ForegroundColor Green
         }
     }
 }
@@ -1249,6 +1254,30 @@ function Test-WorkspaceDoctor {
     } else {
         Write-Host "OK     DEVELOPMENT.md: formato base" -ForegroundColor Green
     }
+
+    # Cada subproyecto se valida con su propio -Doctor.
+    $children = @(Get-ChildItem -LiteralPath $Path -Directory | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName $ManifestName) })
+    $subBad = 0
+    $checked = 0
+    foreach ($c in $children) {
+        if ((Get-ManifestMode -Path $c.FullName) -eq 'workspace') {
+            Write-Host ("AVISO  workspace anidado, se omite: {0}" -f $c.Name) -ForegroundColor Yellow
+            continue
+        }
+        $checked++
+        Write-Host ""
+        Write-Host ("--- Subproyecto: {0} ---" -f $c.Name) -ForegroundColor Cyan
+        $childArgs = @{ Project = $c.FullName; Doctor = $true }
+        & $PSCommandPath @childArgs
+        if ($LASTEXITCODE -ne 0) { $subBad++ }
+    }
+    if ($subBad -gt 0) {
+        Write-Host ("FALLO  {0} subproyecto(s) con problemas: corre -Update en cada uno." -f $subBad) -ForegroundColor Red
+        $bad += $subBad
+    } elseif ($checked -gt 0) {
+        Write-Host ("OK     subproyectos revisados: {0}" -f $checked) -ForegroundColor Green
+    }
+
     if ($m.baselineVersion -ne $Version) {
         Write-Host ("AVISO  instalado v{0}, disponible v{1}. Corre -Update." -f $m.baselineVersion, $Version) -ForegroundColor Yellow
     }
@@ -1634,6 +1663,35 @@ if ($CheckUpdate) {
 if ($ListSkills) {
     Show-Skills
     exit 0
+}
+
+if ($SelfUpdate) {
+    $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("agent-baseline-self-" + [guid]::NewGuid().ToString('N'))
+    if ($WhatIf) {
+        Write-Host "Plan (no se escribe nada): clonar https://github.com/TheNefelin/agent-baseline, ejecutar el instalador del clon y borrarlo." -ForegroundColor Yellow
+        exit 0
+    }
+    $childArgs = @{}
+    foreach ($k in $PSBoundParameters.Keys) {
+        if ($k -eq 'SelfUpdate') { continue }
+        $childArgs[$k] = $PSBoundParameters[$k]
+    }
+    if (-not ($childArgs.ContainsKey('Update') -or $childArgs.ContainsKey('Doctor') -or $childArgs.ContainsKey('Uninstall') -or
+            $childArgs.ContainsKey('Global') -or $childArgs.ContainsKey('Workspace') -or $childArgs.ContainsKey('Project'))) {
+        $childArgs['Update'] = $true
+    }
+    $code = 0
+    try {
+        & git clone --depth 1 https://github.com/TheNefelin/agent-baseline $tmp
+        if ($LASTEXITCODE -ne 0) { Fail "No se pudo clonar el catalogo oficial (git)." }
+        $child = Join-Path $tmp 'tools/install.ps1'
+        if (-not (Test-Path -LiteralPath $child)) { Fail "El clon no trae tools/install.ps1" }
+        & $child @childArgs
+        $code = $LASTEXITCODE
+    } finally {
+        if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue }
+    }
+    exit $code
 }
 
 $pathHint = if ($Workspace) { $Workspace } elseif ($Project) { $Project } else { (Get-Location).Path }

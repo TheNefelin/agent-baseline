@@ -8,6 +8,16 @@ Criterio de versión:
 - **Minor**: skill nueva o ampliada.
 - **Patch**: correcciones de texto, frescura, typos.
 
+## [0.8.3] - 2026-12-16
+
+### Agregado
+- `-SelfUpdate`: clona el catálogo oficial en una carpeta temporal, ejecuta el instalador del clon con los mismos argumentos (por defecto `-Update`) y borra el clon.
+- `-Doctor` de workspace valida cada subproyecto con su propio `-Doctor` y resume el resultado.
+- Punteros de proyecto y workspace con el comando exacto (`powershell -ExecutionPolicy Bypass -File ...`).
+
+### Corregido
+- El mensaje "Sin skills en la raíz..." ya no aparece después de actualizar los subproyectos.
+
 ## [0.8.2] - 2026-12-16
 
 ### Agregado
