@@ -92,12 +92,12 @@ Fuente única `.baseline/skills/`; enlaces en `.agents/skills/` (y `.clinerules/
 - `budget.ps1`: tokens por skill y por description.
 - `memory.ps1`: rutas del mapa que no existen.
 - `sync.ps1`: deriva de las copias espejo.
-- `test.ps1`: tests de integración del instalador (44 casos).
+- `test.ps1`: tests de integración del instalador (46 casos).
 - `fleet.ps1`: estado y actualización por lotes de proyectos (`-Canary`, `-Window`, `-WhatIf`).
 
 ## Estado verificado
 
-- `tools/verify.ps1` en verde: check, budget, memory, sync y 44/44 casos del instalador.
+- `tools/verify.ps1` en verde: check, budget, memory, sync y 46/46 casos del instalador.
 - **Sin verificar**: carga real de `opencode.json`, punteros y adaptadores por sus clientes; `-Workspace` en un workspace real; ejecución nativa en Linux/macOS.
 
 ## Pendientes

@@ -505,6 +505,29 @@ try {
         if ($b.baselineVersion -ne '0.0.1') { throw "Actualizo fuera del canary" }
     }
 
+    Test-Case "La instalacion de proyecto crea DEVELOPMENT.md desde plantilla" {
+        $proj = Join-Path $temp 'p-memoria'
+        New-Item -ItemType Directory -Force -Path $proj | Out-Null
+        & $Install -Project $proj -Skills angular -Target none -Force | Out-Null
+        $dev = Join-Path $proj 'DEVELOPMENT.md'
+        if (-not (Test-Path -LiteralPath $dev)) { throw "No se creo DEVELOPMENT.md" }
+        $t = [System.IO.File]::ReadAllText($dev)
+        if ($t -notmatch '## Mapa del proyecto') { throw "No tiene el formato esperado" }
+    }
+
+    Test-Case "La instalacion normaliza un DEVELOPMENT.md existente" {
+        $proj = Join-Path $temp 'p-memoria2'
+        New-Item -ItemType Directory -Force -Path $proj | Out-Null
+        $dev = Join-Path $proj 'DEVELOPMENT.md'
+        [System.IO.File]::WriteAllText($dev, "# Memoria`n`n## Estado`n`n- algo   `n`n`n`n", $Utf8)
+        & $Install -Project $proj -Skills angular -Target none -Force | Out-Null
+        $t = [System.IO.File]::ReadAllText($dev)
+        if ($t -notmatch '## Mapa del proyecto') { throw "No agrego las secciones base" }
+        if ($t.Contains("`n`n`n")) { throw "No colapso las lineas en blanco" }
+        if (-not (@($t -split "`n") -contains '- algo')) { throw "No recorto espacios finales" }
+        if ($t -notmatch '## Estado') { throw "Perdio el contenido propio" }
+    }
+
     Test-Case "Las plantillas del catalogo son validas" {
         $tplDir = Join-Path $Root 'templates'
         $md = @(Get-ChildItem -LiteralPath $tplDir -Filter *.md -File)

@@ -87,6 +87,36 @@ function Get-Template {
     return $full
 }
 
+function Get-MissingSections {
+    param([string]$Path, [string[]]$Required)
+    if (-not (Test-Path -LiteralPath $Path)) { return @($Required) }
+    $text = [System.IO.File]::ReadAllText($Path)
+    return @($Required | Where-Object { $text -notmatch ('(?m)^' + [regex]::Escape($_)) })
+}
+
+# Estandariza la memoria sin borrar contenido: recorta espacios, colapsa lineas en
+# blanco y agrega las secciones base que falten desde la plantilla.
+function Format-MemoryFile {
+    param([string]$Path, [string]$TemplateRel, [string[]]$Required, [string]$BackupDir = '')
+    $tpl = [System.IO.File]::ReadAllText((Get-Template $TemplateRel))
+    $original = [System.IO.File]::ReadAllText($Path)
+    $text = ($original -replace "`r`n", "`n")
+    $text = (@($text -split "`n" | ForEach-Object { $_.TrimEnd() }) -join "`n")
+    $text = [regex]::Replace($text, "(`n){3,}", "`n`n").Trim()
+    foreach ($h in @($Required)) {
+        if ($text -match ('(?m)^' + [regex]::Escape($h))) { continue }
+        $block = [regex]::Match($tpl, ('(?ms)^' + [regex]::Escape($h) + '[^\n]*\n.*?(?=^## |\z)')).Value.Trim()
+        if ($block) { $text = $text + "`n`n" + $block }
+    }
+    $text = $text.TrimEnd() + "`n"
+    if ($text -ne $original) {
+        if ($BackupDir) { Backup-File -Path $Path -BackupDir $BackupDir }
+        Write-Utf8 $Path $text
+        return $true
+    }
+    return $false
+}
+
 function Get-RemoteVersion {
     param([string]$Source)
     if (Test-Path -LiteralPath $Source -PathType Leaf) {
@@ -739,6 +769,14 @@ function Install-Project {
         $tplSession = Get-Template 'templates/session.md'
         Copy-Item -LiteralPath $tplSession -Destination $sessionFile -Force
     }
+    # La memoria es del usuario: se crea si falta y nunca se reescribe.
+    $devFile = Join-Path $Path 'DEVELOPMENT.md'
+    if (-not (Test-Path -LiteralPath $devFile)) {
+        Copy-Item -LiteralPath (Get-Template 'templates/DEVELOPMENT.md') -Destination $devFile -Force
+        Write-Host "  DEVELOPMENT.md: creado desde plantilla"
+    } elseif (Format-MemoryFile -Path $devFile -TemplateRel 'templates/DEVELOPMENT.md' -Required @('## Mapa del proyecto', '## Decisiones', '## Estado', '## Pendientes') -BackupDir $backupDir) {
+        Write-Host "  DEVELOPMENT.md: normalizado contra la plantilla"
+    }
 
     $targetStates = @()
     $targetLabels = @()
@@ -1118,7 +1156,11 @@ function Install-Workspace {
 
     $devCreated = $false
     if (Test-Path -LiteralPath $dev) {
-        Write-Host "  DEVELOPMENT.md existente: se conserva sin cambios (es memoria)." -ForegroundColor Cyan
+        if (Format-MemoryFile -Path $dev -TemplateRel 'templates/DEVELOPMENT-workspace.md' -Required @('## Mapa de proyectos', '## Contratos entre proyectos', '## Decisiones transversales', '## Pendientes') -BackupDir $backupDir) {
+            Write-Host "  DEVELOPMENT.md: normalizado contra la plantilla (contenido conservado)." -ForegroundColor Cyan
+        } else {
+            Write-Host "  DEVELOPMENT.md existente: se conserva sin cambios (es memoria)." -ForegroundColor Cyan
+        }
     } else {
         Copy-Item -LiteralPath (Get-Template 'templates/DEVELOPMENT-workspace.md') -Destination $dev -Force
         $devCreated = $true
@@ -1179,6 +1221,13 @@ function Test-WorkspaceDoctor {
                 Write-Host "OK     AGENTS.md: bloque de ruteo intacto" -ForegroundColor Green
             }
         }
+    }
+    $dev = Join-Path $Path 'DEVELOPMENT.md'
+    $missing = @(Get-MissingSections -Path $dev -Required @('## Mapa de proyectos', '## Contratos entre proyectos', '## Decisiones transversales'))
+    if ($missing.Count -gt 0) {
+        Write-Host ("AVISO  DEVELOPMENT.md ausente o sin secciones: {0}. Revisa templates/DEVELOPMENT-workspace.md." -f ($missing -join ', ')) -ForegroundColor Yellow
+    } else {
+        Write-Host "OK     DEVELOPMENT.md: formato base" -ForegroundColor Green
     }
     if ($m.baselineVersion -ne $Version) {
         Write-Host ("AVISO  instalado v{0}, disponible v{1}. Corre -Update." -f $m.baselineVersion, $Version) -ForegroundColor Yellow
@@ -1518,6 +1567,14 @@ function Test-Doctor {
             Write-Host ("FALLO  falta el archivo del target: {0}" -f $rel) -ForegroundColor Red
             $bad++
         }
+    }
+
+    $devFile = Join-Path $Path 'DEVELOPMENT.md'
+    $missing = @(Get-MissingSections -Path $devFile -Required @('## Mapa del proyecto', '## Decisiones'))
+    if ($missing.Count -gt 0) {
+        Write-Host ("AVISO  DEVELOPMENT.md ausente o sin secciones: {0}. Revisa templates/DEVELOPMENT.md." -f ($missing -join ', ')) -ForegroundColor Yellow
+    } else {
+        Write-Host "OK     DEVELOPMENT.md: formato base" -ForegroundColor Green
     }
 
     $installed = $m.baselineVersion
