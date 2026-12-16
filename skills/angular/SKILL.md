@@ -103,6 +103,8 @@ proyecto/
 
 **Reglas**: un feature CRUD agrupa `models/` + `services/` + `pages/` + `components/`; los componentes viven junto a su feature, nunca en un `components/` global. Nomenclatura singular y sufijo `-component` en archivo, clase y selector. Las páginas nombran el servicio `<feature>Service` y el recurso `getAll<Feature>RX`; nunca `service` genérico.
 
+**Cuándo algo es feature propia**: una entidad con endpoints, ruta y CRUD propios es una feature propia, aunque otra feature la consuma. Un catálogo interno (sin rutas y de un solo consumidor) puede vivir dentro de la feature que lo usa. La estructura del front espeja los módulos del backend.
+
 ---
 
 ## 4. Decisiones (los cinco forks reales)

@@ -61,3 +61,20 @@ Corre, en orden: `check.ps1` (estructura, referencias, solapamiento, evals, fres
 ## Commits
 
 Conventional Commits (`feat(workspace): ...`, `fix(skills): ...`, `docs(memoria): ...`). Un mensaje por cambio, con bullets en el cuerpo y los números reales de la corrida al final (`suite N/N tests`). Nunca inventes resultados.
+
+## Versiones
+
+Semver con cascada: el último número es el contador de cambios.
+
+- `-Patch` (0.8.0 → 0.8.1): corrección sin capacidad nueva.
+- `-Minor` (0.8.10 → 0.9.0): capacidad o skill nueva/ampliada.
+- `-Major` (0.9.25 → 1.0.0): cambia cómo trabaja el agente.
+
+Al subir un número superior, los inferiores se resetean. Cada cambio de contenido sube `VERSION` antes del commit:
+
+```powershell
+.\tools\bump.ps1 -Patch -WhatIf
+.\tools\bump.ps1 -Patch
+```
+
+`bump.ps1` valida que la versión actual tenga entrada en `CHANGELOG.md`, actualiza `VERSION` y crea el esqueleto de la nueva entrada.

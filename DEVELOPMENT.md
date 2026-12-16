@@ -94,11 +94,12 @@ Fuente única `.baseline/skills/`; enlaces en `.agents/skills/` (y `.clinerules/
 - `sync.ps1`: deriva de las copias espejo.
 - `test.ps1`: tests de integración del instalador (46 casos).
 - `fleet.ps1`: estado y actualización por lotes de proyectos (`-Canary`, `-Window`, `-WhatIf`).
+- `bump.ps1`: sube `VERSION` con cascada semver y prepara la entrada del `CHANGELOG.md`.
 
 ## Estado verificado
 
 - `tools/verify.ps1` en verde: check, budget, memory, sync y 46/46 casos del instalador.
-- **Sin verificar**: carga real de `opencode.json`, punteros y adaptadores por sus clientes; `-Workspace` en un workspace real; ejecución nativa en Linux/macOS.
+- **Sin verificar**: clientes reales (`opencode.json`, punteros, adaptadores), workspace multi-proyecto y Linux/macOS.
 
 ## Pendientes
 
