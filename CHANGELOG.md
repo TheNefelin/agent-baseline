@@ -8,6 +8,16 @@ Criterio de versión:
 - **Minor**: skill nueva o ampliada.
 - **Patch**: correcciones de texto, frescura, typos.
 
+## [0.8.4] - 2026-12-22
+
+### Agregado
+- `AGENTS.md` §8: separar en el reporte lo **garantizado por código** de lo **solo verificable en dispositivo**.
+- `dotnet/references/maui.md`: inicialización idempotente del ciclo de vida, `IDispatcherTimer` para UI, `x:DataType` en `DataTemplate`, verificación de `SecureStorage`, `SemaphoreSlim` en recargas, `CollectionView` fuera de `ScrollView`, logs de estado y auditoría antes de cerrar una feature.
+
+### Corregido
+- `maui.md`: ya no afirma que `OnAppearing` siempre va después de `OnNavigatedTo`; el orden no es un contrato.
+- `maui.md`: `PeriodicTimer` queda para trabajo de fondo, no como timer de UI.
+
 ## [0.8.3] - 2026-12-16
 
 ### Agregado

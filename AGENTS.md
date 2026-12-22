@@ -94,6 +94,7 @@ Un hallazgo que aparezca durante la implementación y exceda el alcance se detie
 - `pnpm lint` sin errores.
 - Tests que no toquen base compartida. Aisla por transacción, IDs únicos o base dedicada; nunca asumas que puedes borrar todos los registros de una tabla.
 - Distingue siempre: **modificado** ≠ **compilado** ≠ **probado funcionalmente**.
+- En el reporte, separa **garantizado por código** de **solo verificable en dispositivo**; build + tests no autorizan decir "funciona".
 
 ## 9. Reporte
 

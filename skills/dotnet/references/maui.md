@@ -60,7 +60,7 @@ private async void OnActionClicked(object? sender, EventArgs e)
 
 ### 11.1 Lifecycle de MAUI Shell
 
-El orden de vida de una Page en MAUI Shell es:
+El camino habitual es:
 
 ```text
 Constructor → OnNavigatedTo → OnAppearing
@@ -70,25 +70,30 @@ Constructor → OnNavigatedTo → OnAppearing
         ←←←←←←←← OnDisappearing (page hidden)
 ```
 
-**Regla crítica**: `OnAppearing` se ejecuta DESPUÉS de `OnNavigatedTo`. Cualquier lógica que dependa del BindingContext debe ir en `OnNavigatedTo`, no en `OnAppearing`.
+**Regla crítica**: ese orden **no es un contrato**. Cambia entre push, pop, modal y plataforma, y una página puede recibir `OnAppearing` sin un `OnNavigatedTo` nuevo. No pongas lógica que dependa del orden: inicializa de forma **idempotente** desde ambos con un guard.
 
 ```csharp
-// CORRECTO
+private bool _initialized;
+
 protected override void OnNavigatedTo(NavigatedToEventArgs args)
 {
     base.OnNavigatedTo(args);
-    BindingContext = _serviceProvider.GetRequiredService<MyViewModel>();
-    // Inicializar servicios aquí, donde BindingContext ya existe
+    // No recrees el VM si el evento puede repetirse: conserva el existente.
+    BindingContext ??= _serviceProvider.GetRequiredService<MyViewModel>();
+    InitializeOnce();
 }
 
-// INCORRECTO — BindingContext puede ser null
 protected override void OnAppearing()
 {
     base.OnAppearing();
-    if (BindingContext is MyViewModel vm)
-    {
-        vm.Initialize(); // BindingContext no seteado aún
-    }
+    InitializeOnce();
+}
+
+private void InitializeOnce()
+{
+    if (_initialized || BindingContext is not MyViewModel vm) return;
+    _initialized = true;
+    vm.Initialize();
 }
 ```
 
@@ -184,6 +189,8 @@ public partial class DetailPage : ContentPage
     }
 }
 ```
+
+> Si la página se reutiliza, `OnNavigatedTo` puede repetirse: conserva el VM existente (`BindingContext ??= ...`) e inicializa con guard; no lo reemplaces en cada evento.
 
 ### 11.4 DI en Pages: IServiceProvider pattern vs Constructor DI
 
@@ -341,6 +348,30 @@ public void Stop()
 ```
 
 **Ventajas de `PeriodicTimer`**: async-aware, cancellation nativo, sin threads adicionales, se detiene limpiamente con `CancellationToken`.
+
+**Timer de UI vs timer de fondo**: si el tick actualiza bindings o controles, usa `IDispatcherTimer` de la página (`Dispatcher.CreateTimer()`), que corre en el hilo de UI. `PeriodicTimer` es correcto para trabajo de fondo; si desde ahí tocas UI, haz el marshaling con `MainThread` y detén el loop en `OnDisappearing`.
+
+```csharp
+private IDispatcherTimer _uiTimer;
+
+protected override void OnAppearing()
+{
+    base.OnAppearing();
+    if (_uiTimer is null)
+    {
+        _uiTimer = Dispatcher.CreateTimer();
+        _uiTimer.Interval = TimeSpan.FromSeconds(1);
+        _uiTimer.Tick += (_, _) => UpdateUI();
+    }
+    _uiTimer.Start();
+}
+
+protected override void OnDisappearing()
+{
+    _uiTimer?.Stop();
+    base.OnDisappearing();
+}
+```
 
 **Matiz de precisión — NO compensa deriva**: `PeriodicTimer` espera el intervalo **desde que terminó el tick anterior**, por lo que la deriva se acumula (el delay se mide desde el fin de procesar cada tick, incluyendo marshaling). Para secuencias rítmicas que deben ser exactas (metrónomo, secuenciadores) no basta: programar contra **tiempos absolutos** con reloj monotónico:
 
@@ -591,15 +622,26 @@ Google Play exige una métrica de calidad técnica: las apps con **>10 MB de DEX
 
 ---
 
+## Antes de declarar una feature de UI terminada
+
+Auditoría estática: `x:DataType` en cada `DataTemplate`; inicialización idempotente y orden de lifecycle; timers de fondo sin tocar bindings; persistencia (¿sobrevive a reinstalar/actualizar?); carreras (recargas concurrentes); navegación (¿se reutiliza la misma página/VM?).
+
+Antes de perseguir un bug de runtime, instrumenta los puntos de estado con `ILogger` (sin secretos ni PII) y quita el ruido al cerrar. En el reporte, separa lo garantizado por código de lo que solo se verifica en dispositivo.
+
 ## Checklist MAUI
 
-- [ ] ViewModels Transientes, Pages Singleton, VM resuelto en `OnNavigatedTo` o constructor DI con state service.
-- [ ] Lógica de inicialización en `OnNavigatedTo`, no en `OnAppearing`.
+- [ ] ViewModels Transientes, Pages Singleton, VM resuelto en `OnNavigatedTo` o constructor DI con state service; no se recrea si la página se reutiliza.
+- [ ] Inicialización idempotente desde `OnNavigatedTo` y `OnAppearing` con guard; nunca depende del orden.
 - [ ] Components con BindableProperty, nunca Service Locator.
-- [ ] `PeriodicTimer` en vez de `System.Timers.Timer`.
+- [ ] `IDispatcherTimer` para timers de UI; `PeriodicTimer` solo para fondo y con marshaling a `MainThread`.
 - [ ] `IValueConverter` con Binding directo en vez de DataTriggers para estado visual.
 - [ ] Guard `IsBusy` en comandos de navegación para prevenir re-entrancy.
 - [ ] `OnNavigatedTo` síncrono; fire-and-forget con try/catch si hay async, nunca `async void`.
+- [ ] `DataTemplate` con `x:DataType` del ítem (bindings compilados).
+- [ ] `SecureStorage`: se verifica leyendo de vuelta; no asumas que se borra al reinstalar.
+- [ ] Campos de secreto usables: pegar permitido o botón mostrar/ocultar.
+- [ ] Recargas de colecciones serializadas (`SemaphoreSlim`), sin carreras.
+- [ ] `CollectionView` nunca dentro de `ScrollView`.
 - [ ] Unsubscribe de eventos de sensores antes de Stop() y en cleanup para evitar callbacks post-destrucción.
 - [ ] Localización con resx + markup; una clave nueva se agrega en TODOS los idiomas a la vez.
 - [ ] Versión solo en `.csproj` (Display + Build); leída con `AppInfo`; subir `ApplicationVersion` en cada publicación.
